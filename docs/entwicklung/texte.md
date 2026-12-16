@@ -23,7 +23,7 @@ Hinein: alles, was ein Nutzer auf dem Bildschirm liest.
 Nicht hinein: Protokollzeilen und Meldungen nur für Entwickler, `help=` der Kommandozeile, Conky-Konfiguration,
 reguläre Ausdrücke, Schlüssel und Dateinamen, HTTP-Kopfzeilen, Schriftnamen, Farbcodes, der Inhalt der
 Diagnose-Datei, Demo- und Beispieldaten (fiktive Namen und Fächer; auch die Beispieldaten der
-Vorschau-Layouts `widget_preview*` der Widget-Auswahl), Texte in Skripten (`build.cmd`,
+Vorschau-Layouts `widget_preview*` der Widget-Auswahl), Texte in Skripten (`ci.cmd`,
 `install.sh`), Tests.
 
 ## Format
@@ -76,7 +76,7 @@ legt der Schritt an, der sie umstellt (`python3 tools/gemeinsam_texte.py --anleg
 | Linux | `linux/texte.py` | `texte.NOCH_KEINE_DATEN`, `texte.hausuebungen_anzahl(n)` |
 | Android | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt` und `res/values/texte.xml` (Layouts, Manifest, Widget-Auswahl) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)`, `@string/noch_keine_daten`, `@plurals/hausuebungen_anzahl` |
 | iPhone, Mac | `ios/Core/Sources/StundenplanCore/Texte.swift` (der Mac über den Verweis auf den Kern; Fassungen je Gerät mit `#if os(macOS)`; Texte nur für den Mac mit `#if !os(iOS)`, weil der Mac-Code auch unter Linux übersetzt und getestet wird) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)` |
-| Windows | `windows/src/Texte.cs` (C# 5: kein `$"…"`, Platzhalter mit `+`) | `Texte.NochKeineDaten`, `Texte.HausuebungenAnzahl(n)` |
+| Windows | `windows/src/Texte.cs` (C# mit .NET 8; die erzeugte Datei nutzt Platzhalter mit `+`) | `Texte.NochKeineDaten`, `Texte.HausuebungenAnzahl(n)` |
 
 `texte.xml` enthält alle Texte von Android, auch die, die der Code über `Texte.kt` liest; ungenutzte
 Ressourcen meldet die Lint-Prüfung höchstens als Warnung.
@@ -84,7 +84,7 @@ Ressourcen meldet die Lint-Prüfung höchstens als Warnung.
 Warum erzeugte Dateien und nicht die JSON-Datei zur Laufzeit: Die Datei müsste in sechs Pakete (Linux-Installation,
 Android-App, iPhone-App samt Widget-Erweiterung, Mac-App, Windows-Programm); fehlt sie in einem, zeigt dort kein
 Widget etwas. Ein falscher Name fällt in der erzeugten Datei schon beim Bauen auf. Die Bauwerkzeuge brauchen
-keinen neuen Schritt: `build.cmd` baut `src\*.cs`, Gradle, SwiftPM und XcodeGen nehmen jede Datei im Ordner,
+keinen neuen Schritt: `windows/StundenplanWidget.csproj` nimmt `src\**\*.cs`, Gradle, SwiftPM und XcodeGen nehmen jede Datei im Ordner,
 der Mac den Kern über den Verweis. Linux kopiert alle Module (`install.sh`, Paket der Release), also auch
 `texte.py`.
 

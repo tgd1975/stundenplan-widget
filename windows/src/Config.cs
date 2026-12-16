@@ -35,7 +35,11 @@ namespace StundenplanWidget
         public int HideRead = Views.HideReadDays;         // Mitteilungen und Sammel: gelesene nach … Tagen ausblenden, 0 = nie
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
         public int Height;                     // 0 = so hoch wie der Inhalt, sonst fest (kürzt ganze Einträge)
+        /// Größe in Prozent (70 bis 130 in Schritten von 5, Vorgabe 100): Schrift, Zeilen, Abstände, Rundung und Breite wachsen gemeinsam (Groesse.cs).
+        public int Scale = Groesse.Standard;
         public bool TopMost;
+        /// Nur für die Karte im Widget-Board, nie gespeichert: ihre Größe (Karten.Klein, Mittel, Gross); "" = Fenster am Schreibtisch.
+        public string Karte = "";
         /// Vorgabe von „Kompakt“ für ein neues Widget und für eines ohne gespeicherten Wert: beim Sammelwidget an.
         public static bool CompactDefault(string kind) { return kind == "all"; }
         public WidgetDef Clone()
@@ -53,6 +57,7 @@ namespace StundenplanWidget
     /// beim Sammelwidget ein, sonst aus;
     /// hideExcused und hideRead: Tage, nach denen entschuldigte Abwesenheiten bzw. gelesene Mitteilungen ausgeblendet
     /// werden, 0 = nie; fehlt die Zeile, gilt 7 bzw. 14),
+    /// scale: Größe in Prozent, fehlt die Zeile 100 (Groesse.Norm);
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
@@ -74,6 +79,9 @@ namespace StundenplanWidget
         public string Layout = "frei";         // eines aus Arranger.Layouts
         public string LayoutSide = Arranger.SideRight;   // eines aus Arranger.Sides
         public int LayoutColumns = 2;          // Spalten bei „block“ (1–6)
+        // Bildschirm der Anordnung (Bildschirme.cs): Schlüssel „2560x1440+1920+0“, "" = Hauptbildschirm; ScreenNr nur für die Anzeige „Bildschirm 2 (nicht angeschlossen)“
+        public string Screen = "";
+        public int ScreenNr;
 
         public bool IsComplete
         {
@@ -149,6 +157,7 @@ namespace StundenplanWidget
             if (Layout == at.Layout) Layout = current.Layout;
             if (LayoutSide == at.LayoutSide) LayoutSide = current.LayoutSide;
             if (LayoutColumns == at.LayoutColumns) LayoutColumns = current.LayoutColumns;
+            if (Screen == at.Screen && ScreenNr == at.ScreenNr) { Screen = current.Screen; ScreenNr = current.ScreenNr; }
         }
 
         public Config Clone()
@@ -230,6 +239,7 @@ namespace StundenplanWidget
                         case "width": w.Width = Clamp(ToInt(v, 300), MinWidth, MaxWidth); break;
                         case "height": { int hh = ToInt(v, 0); w.Height = hh <= 0 ? 0 : Clamp(hh, MinHeight, MaxHeight); break; }
                         case "topmost": w.TopMost = v.Trim() == "1"; break;
+                        case "scale": w.Scale = ToScale(v); break;
                     }
                 }
                 else if (k.StartsWith("alias.") && k.Length > 6 && v.Trim().Length > 0) c.Aliases[k.Substring(6)] = v.Trim();
@@ -306,6 +316,8 @@ namespace StundenplanWidget
             LayoutSide = Get(map, "layoutSide", Arranger.SideRight).Trim();
             if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = Arranger.SideRight;
             LayoutColumns = Clamp(ToInt(Get(map, "layoutColumns", ""), 2), 1, 6);
+            Screen = Get(map, "screen", "").Trim();
+            ScreenNr = Math.Max(0, ToInt(Get(map, "screenNr", ""), 0));
         }
 
         /// Version 1: ein Zugang und ein Fenster (server, school, user, password, class, mode, x, y, width …).
@@ -349,6 +361,14 @@ namespace StundenplanWidget
         }
         static int Clamp(int v, int min, int max) { return Math.Min(max, Math.Max(min, v)); }
 
+        /// Größe aus der Einstellung: eine Zahl (auch mit Komma-Stellen) wird zum nächsten Fünfer gerundet und auf 70 bis 130 begrenzt, alles andere ist 100.
+        static int ToScale(string s)
+        {
+            double d;
+            if (!double.TryParse((s ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out d)) return Groesse.Standard;
+            return Groesse.Norm(d);
+        }
+
         // ------------------------------------------------------------ Speichern
         public void Save()
         {
@@ -362,6 +382,7 @@ namespace StundenplanWidget
             w("theme", Theme); w("opacity", OpacityPercent); w("width", DefaultWidth);
             w("design", Design); w("festival", Festival); w("islamicOffset", IslamicOffset);
             w("layout", Layout); w("layoutSide", LayoutSide); w("layoutColumns", LayoutColumns);
+            w("screen", Screen); w("screenNr", ScreenNr);
             foreach (var a in Accounts)
             {
                 string p = "account." + a.Id + ".";
@@ -376,7 +397,7 @@ namespace StundenplanWidget
                 w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "sections", string.Join(",", x.Sections.ToArray()));
                 w(p + "compact", x.Compact ? "1" : "0"); w(p + "overdue", x.Overdue ? "1" : "0");
                 w(p + "hideExcused", x.HideExcused); w(p + "hideRead", x.HideRead);
-                w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "height", x.Height); w(p + "topmost", x.TopMost ? "1" : "0");
+                w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "height", x.Height); w(p + "topmost", x.TopMost ? "1" : "0"); w(p + "scale", x.Scale);
             }
             string tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
@@ -469,7 +490,7 @@ namespace StundenplanWidget
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (value) k.SetValue(RunName, "\"" + System.Reflection.Assembly.GetEntryAssembly().Location + "\"");
+                    if (value) k.SetValue(RunName, "\"" + Environment.ProcessPath + "\"");
                     else if (k.GetValue(RunName) != null) k.DeleteValue(RunName);
                 }
             }

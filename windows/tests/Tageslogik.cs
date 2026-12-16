@@ -42,6 +42,30 @@ partial class T
     }
 
     // ------------------------------------------------------------ Parser: Windows-eigene Hilfen (alles andere: Gemeinsame Fälle)
+    /// Json.Parse und Json.Write: die Formen, auf die sich die Aufrufer verlassen (Zahlen, Listen, Objekte, Rundlauf).
+    static void JsonForms()
+    {
+        var o = Json.Obj(Json.Parse("{\"a\":1,\"b\":-0,\"c\":9999999999,\"d\":1.50,\"e\":1e5,\"f\":[1,\"x\",null,true],\"g\":{\"h\":\"\\/Date(1)\\/\"},\"a\":2}"));
+        Check("Json: ganze Zahl ist int (letzter doppelter Schlüssel gewinnt)", o["a"] is int && (int)o["a"] == 2, "" + o["a"]);
+        Check("Json: -0 ist int 0", o["b"] is int && (int)o["b"] == 0, o["b"].GetType().Name);
+        Check("Json: größer als int ist long", o["c"] is long && (long)o["c"] == 9999999999L, o["c"].GetType().Name);
+        Check("Json: Dezimalzahl ist decimal", o["d"] is decimal && (decimal)o["d"] == 1.5m, o["d"].GetType().Name);
+        Check("Json: Exponent ist double", o["e"] is double && (double)o["e"] == 100000d, o["e"].GetType().Name);
+        var l = o["f"] as object[];
+        Check("Json: Liste ist object[]", l != null && l.Length == 4 && (int)l[0] == 1 && (string)l[1] == "x" && l[2] == null && (bool)l[3], "");
+        Check("Json: Text bleibt Text (kein Datum)", (string)Json.Obj(o["g"])["h"] == "/Date(1)/", "" + Json.Obj(o["g"])["h"]);
+        string tief = new string('[', 300) + new string(']', 300);
+        bool abgelehnt = false;
+        try { Json.Parse(tief); } catch (FormatException) { abgelehnt = true; }
+        Check("Json: zu tiefe Schachtelung wird abgelehnt", abgelehnt, "");
+        abgelehnt = false;
+        try { Json.Parse("{\"a\":"); } catch (FormatException) { abgelehnt = true; }
+        Check("Json: ungültig wirft FormatException", abgelehnt, "");
+        string s = Json.Write(Json.Parse("{\"t\":\"a\\\"b\\n\\u00e4\",\"n\":[1,2.5,null,false]}"));
+        var r = Json.Obj(Json.Parse(s));
+        Check("Json: schreiben und wieder lesen", (string)r["t"] == "a\"b\n\u00e4" && ((object[])r["n"]).Length == 4, s);
+    }
+
     static void Parsing()
     {
         Check("Cut", Views.Cut("abcdefgh", 5) == "abcd…" && Views.Cut("a\nb", 5) == "a b", Views.Cut("abcdefgh", 5));

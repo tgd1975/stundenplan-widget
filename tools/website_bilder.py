@@ -36,14 +36,19 @@ ROOT = Path(__file__).resolve().parent.parent
 QUELLE = ROOT / "android" / "app" / "build" / "bilder"
 ZIEL = ROOT / "docs" / "assets" / "bilder"
 # Datei im Artefakt -> Name auf der Website, Ausschnitt (None = ganzes Bild).
-# Der Ausschnitt ist der Abschnitt „Design“ im Einstellungsfenster; nach dessen Umbau ansehen.
+# Das Einstellungsfenster hat Reiter (GU-7): „Darstellung“ mit Grunddesign, Deckkraft, Design und Fest, ganz und ohne Ausschnitt.
 MAC = {"1-timetable": ("mac-stundenplan", None),
        "2-next": ("mac-naechste", None),
        "15-zugang": ("mac-zugang", None),
-       "14-einstellungen": ("mac-einstellung_design", (0, 1360, 1080, 1865))}
+       "14-einstellungen-widgets": ("mac-einstellung_widgets", None),
+       "14-einstellungen-anordnung": ("mac-einstellung_anordnung", None),
+       "14-einstellungen-darstellung": ("mac-einstellung_design", None)}
 # iPhone: das mittlere Stundenplan-Widget aus der Vorschau in der App und der Abschnitt „Design“ und „Feste“ der Einstellungen.
 # Beides in Pixeln des Simulators (1206 × 2622); nach einem Umbau der App oder der Einstellungen ansehen.
+# Der Sperrbildschirm („Vorschau“ in der App, Beispieldaten): Nächste Stunde, dann Stundenplan, Tests und Hausübungen.
 IOS = {"2-mittel-a": ("iphone-stundenplan", (24, 684, 1182, 1200)),
+       "19-sperr-naechste-jetzt": ("iphone-sperr_naechste_stunde", (24, 495, 1182, 1010)),
+       "22-sperr-stundenplan-tests-hausuebungen": ("iphone-sperr_stundenplan_tests_hausuebungen", (24, 495, 1182, 1765)),
        "12-naechste-pause": ("iphone-naechste_pause", (24, 690, 1182, 1690)),   # „Nächste Stunde“ klein und mittel
        "1-einstellungen": ("iphone-einstellung_design", (0, 1440, 1206, 2160))}
 OPTIONEN = {"level": 6, "strip": oxipng.StripChunks.safe()}
@@ -65,28 +70,41 @@ WINDOWS = ["windows-stundenplan-standard-hell", "windows-stundenplan-standard-du
            "windows-stundenplan_kompakt-standard-hell", "windows-stundenplan_kompakt-standard-dunkel",
            "windows-stundenplan_laufende_stunde-standard-hell", "windows-stundenplan_laufende_stunde-standard-dunkel",
            "windows-hausuebungen_ueberfaellig-standard-hell", "windows-hausuebungen_ueberfaellig-standard-dunkel",
-           "windows-einstellung_design-standard-hell", "windows-menu-standard-hell"]
+           "windows-einstellung_design-standard-hell", "windows-einstellung_widgets-standard-hell",
+           "windows-einstellung_anordnung-standard-hell", "windows-menu-standard-hell"]
+# Karten im Widget-Board (windows/tests/KartenBilder.cs): Datei im Artefakt -> Name auf der Website. Es gehen die Karten, die die Seiten
+# zeigen; die Dichte ist doppelt, das Bild steht so auf der Website.
+WINDOWS_KARTEN = {f"windows-karte-{art}-{groesse}-{a}": f"windows-karte_{name}_{groesse}-standard-{a}"
+                  for art, name, groessen in (("stundenplan", "stundenplan", ("klein", "mittel", "gross")),
+                                              ("naechstestunde", "naechste_stunde", ("klein", "mittel")),
+                                              ("tests", "tests", ("klein",)), ("hausuebungen", "hausuebungen", ("klein",)))
+                  for groesse in groessen for a in ("hell", "dunkel")}
 # Linux: Conky im Xvfb und linux/einstellungen.py --bild gegen den Mock-Server (tools/ci/linux_bilder.py). Von der Seite
-# „Anzeige“ der Einstellungen gilt der Abschnitt „Design“ mit „Feste“ (Pixel des Fensters, 670 breit); nach einem Umbau ansehen.
+# „Darstellung“ der Einstellungen (vorher „Anzeige“) gilt der Abschnitt „Design“ mit „Feste“ (Pixel des Fensters, 670 breit);
+# nach einem Umbau ansehen.
 LINUX = [f"linux-{n}-standard-{a}" for n in ("stundenplan", "stundenplan_kompakt", "stundenplan_laufende_stunde",
-                                              "hausuebungen_ueberfaellig", "naechste", "einstellung_widgets", "einstellung_design")
+                                              "hausuebungen_ueberfaellig", "naechste", "einstellung_widgets",
+                                              "einstellung_anordnung", "einstellung_design")
          for a in ("hell", "dunkel")]
-LINUX_AUSSCHNITT = {f"linux-einstellung_design-standard-{a}": (0, 292, 670, 542) for a in ("hell", "dunkel")}
+LINUX_AUSSCHNITT = {f"linux-einstellung_design-standard-{a}": (0, 100, 670, 350) for a in ("hell", "dunkel")}
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
 def windows(ordner: Path) -> int:
-    return uebernehmen(ordner, WINDOWS)
+    return uebernehmen(ordner, WINDOWS, umbenennen=WINDOWS_KARTEN)
 
 
 def linux(ordner: Path) -> int:
     return uebernehmen(ordner, LINUX, LINUX_AUSSCHNITT)
 
 
-def uebernehmen(ordner: Path, namen: list, ausschnitte: dict | None = None) -> int:
-    """Die Bilder mit diesen Namen (ohne .png) aus dem Ordner, ein Ausschnitt nur wo angegeben. Fehlt oder taugt
-    eines nicht, wird keines übernommen (die eingecheckten Bilder bleiben)."""
+def uebernehmen(ordner: Path, namen: list, ausschnitte: dict | None = None, umbenennen: dict | None = None) -> int:
+    """Die Bilder mit diesen Namen (ohne .png) aus dem Ordner, ein Ausschnitt nur wo angegeben, dazu die Bilder aus `umbenennen`
+    (Name im Ordner -> Name auf der Website). Fehlt oder taugt eines nicht, wird keines übernommen (die eingecheckten Bilder bleiben)."""
     ausschnitte = ausschnitte or {}
+    umbenennen = umbenennen or {}
+    ziele = {n: n for n in namen} | umbenennen
+    namen = list(ziele)
     fehlt = [f"{n}.png" for n in namen if not (ordner / f"{n}.png").is_file()]
     if fehlt:
         print(f"Fehlt in {ordner}: {', '.join(fehlt)}")
@@ -104,7 +122,7 @@ def uebernehmen(ordner: Path, namen: list, ausschnitte: dict | None = None) -> i
             puffer = io.BytesIO()
             bild.crop(ausschnitte[n]).save(puffer, "PNG", icc_profile=bild.info.get("icc_profile"))
             daten = puffer.getvalue()
-        ergebnis[ZIEL / f"{n}.png"] = oxipng.optimize_from_memory(daten, **OPTIONEN)
+        ergebnis[ZIEL / f"{ziele[n]}.png"] = oxipng.optimize_from_memory(daten, **OPTIONEN)
     for ziel, daten in ergebnis.items():   # erst schreiben, wenn alles da ist
         ziel.write_bytes(daten)
     print(f"{len(ergebnis)} Bilder nach {ZIEL}")

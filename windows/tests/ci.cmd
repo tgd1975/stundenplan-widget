@@ -1,53 +1,27 @@
 @echo off
-rem Uebersetzt alle windows\tests\*.cs mit dem eingebauten C#-Compiler und fuehrt sie aus.
-rem Voraussetzung: der Mock-Server laeuft auf Port 8765. Die Tests laufen gegen einen eigenen Test-Build
-rem (tests\StundenplanWidget.exe, mit /define:MOCK: nur dort darf der Client http://127.0.0.1 sprechen, SI-5);
-rem das ausgelieferte windows\StundenplanWidget.exe (build.cmd) enthaelt diese Ausnahme nicht.
+rem Baut den Kern allein und fuehrt alle Tests der Windows-App aus (dotnet test). Voraussetzung: .NET-8-SDK
+rem und der Mock-Server auf Port 8765 (python3 tools\mock_untis.py 8765).
+rem Die Tests laufen gegen einen eigenen Build mit dem Schalter MOCK (tests\StundenplanWidget.Tests.csproj): nur dort darf der
+rem Client http://127.0.0.1 sprechen (SI-5); das ausgelieferte Programm (StundenplanWidget.csproj) kennt ihn nicht.
 rem Die CI ruft diese Datei auf; Bitmaps, die die Tests zeichnen, gehoeren nach %STUNDENPLAN_BILDER%
 rem (windows\tests\bilder, die CI laedt den Ordner als Artefakt hoch; ist er leer, ist das kein Fehler).
 rem Rueckgabewert: 0 = alle Tests gruen.
 setlocal
 cd /d "%~dp0.."
-set "CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if not exist "%CSC%" set "CSC=%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.exe"
-if not exist "%CSC%" (
-  echo .NET Framework 4.x wurde nicht gefunden.
-  exit /b 1
-)
-set "RSP=tests\decor-resources.rsp"
-type nul > "%RSP%"
-for %%f in (..\assets\decor\*.png) do echo /resource:..\assets\decor\%%~nxf,decor.%%~nxf>> "%RSP%"
-"%CSC%" /nologo /target:winexe /define:MOCK /codepage:65001 /out:tests\StundenplanWidget.exe ^
-  /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll ^
-  @%RSP% src\*.cs
-set "RC=%ERRORLEVEL%"
-del "%RSP%" >nul 2>&1
-if not "%RC%"=="0" (
-  echo Test-Build liess sich nicht kompilieren.
-  exit /b 1
-)
 rem Der Kern (alles ausser Oberflaeche und Programmstart) muss ohne System.Drawing und System.Windows.Forms uebersetzen.
-set "CORERSP=tests\core-sources.rsp"
-type nul > "%CORERSP%"
-for %%f in (src\*.cs) do call :core "%%f"
-"%CSC%" /nologo /target:library /codepage:65001 /out:tests\core.dll /r:System.dll /r:System.Web.Extensions.dll /r:System.Security.dll @%CORERSP%
-set "RC=%ERRORLEVEL%"
-del "%CORERSP%" >nul 2>&1
-if not "%RC%"=="0" (
-  echo Der Kern liess sich ohne System.Drawing und System.Windows.Forms nicht uebersetzen.
-  exit /b 1
-)
-"%CSC%" /nologo /codepage:65001 /out:tests\test.exe /r:tests\StundenplanWidget.exe /r:System.Web.Extensions.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll tests\*.cs
+dotnet build kern\Kern.csproj -c Release --nologo -v q
 if errorlevel 1 (
-  echo Tests liessen sich nicht kompilieren.
+  echo Der Kern liess sich ohne System.Drawing und System.Windows.Forms nicht uebersetzen.
   exit /b 1
 )
 if not exist tests\bilder mkdir tests\bilder
 set "STUNDENPLAN_BILDER=%CD%\tests\bilder"
-tests\test.exe
+set "STUNDENPLAN_REPO=%CD%\.."
+rem Abdeckung (GU-3): ist STUNDENPLAN_ABDECKUNG gesetzt (ein Ordner), misst coverlet mit und legt dort die
+rem Cobertura-Berichte ab (tests\abdeckung.runsettings); ohne die Variable laeuft alles wie bisher.
+if defined STUNDENPLAN_ABDECKUNG goto messen
+dotnet test tests\StundenplanWidget.Tests.csproj -c Release --nologo --logger "console;verbosity=normal"
 exit /b %ERRORLEVEL%
-
-:core
-for %%u in (App.cs About.cs Painter.cs SettingsForm.cs WidgetForm.cs Program.cs) do if /i "%~nx1"=="%%u" exit /b 0
-echo %~1>> "%CORERSP%"
-exit /b 0
+:messen
+dotnet test tests\StundenplanWidget.Tests.csproj -c Release --nologo --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --settings tests\abdeckung.runsettings --results-directory "%STUNDENPLAN_ABDECKUNG%"
+exit /b %ERRORLEVEL%

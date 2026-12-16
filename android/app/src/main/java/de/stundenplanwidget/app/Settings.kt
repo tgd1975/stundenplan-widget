@@ -3,6 +3,7 @@ package de.stundenplanwidget.app
 import android.content.Context
 import android.content.SharedPreferences
 import de.stundenplanwidget.app.core.Feste
+import de.stundenplanwidget.app.core.PasswordBox
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -99,7 +100,7 @@ object Settings {
     fun saveAccount(ctx: Context, acc: Account, password: String, encrypt: (String) -> String = Crypto::encrypt): Account = synchronized(lock) {
         val cfg = load(ctx)
         val old = cfg.account(acc.id)
-        val enc = if (old != null && Crypto.decrypt(old.passwordEnc) == password) old.passwordEnc else encrypt(password)
+        val enc = PasswordBox.valueToStore(old?.passwordEnc, password, Crypto::decrypt, encrypt)
         val saved = acc.copy(passwordEnc = enc)
         val list = if (old != null) cfg.accounts.map { if (it.id == acc.id) saved else it } else cfg.accounts + saved
         writeAccounts(prefs(ctx), list)

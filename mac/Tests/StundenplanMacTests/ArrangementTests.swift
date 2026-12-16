@@ -3,7 +3,8 @@ import XCTest
 
 /**
  * Anordnung und Kürzen ohne AppKit. Die erwarteten Abstände stammen aus `arrange()` in linux/stundenplan.py
- * (dieselben Größen durchgerechnet, Rand 24 statt 40/70 umgerechnet).
+ * (dieselben Größen durchgerechnet, Rand 24 statt 40/70 umgerechnet). Der Kern rechnet mit y nach unten wie die gemeinsamen
+ * Fälle (`GemeinsamAnordnungTests`); die Umrechnung auf AppKit prüft `testWindowOriginsAreAppKitCoordinates`.
  */
 final class ArrangementTests: XCTestCase {
     private let area = CGRect(x: 0, y: 0, width: 1440, height: 875)
@@ -16,7 +17,7 @@ final class ArrangementTests: XCTestCase {
         let corners = Arrangement.topLefts(kind, side: side, columns: columns, sizes: sizes, area: area)
         return zip(corners, sizes).map { corner, size in
             CGPoint(x: side == .right ? area.maxX - Arrangement.gap - corner.x - size.width : corner.x - area.minX - Arrangement.gap,
-                    y: area.maxY - Arrangement.gap - corner.y)
+                    y: corner.y - area.minY - Arrangement.gap)
         }
     }
 
@@ -47,7 +48,7 @@ final class ArrangementTests: XCTestCase {
             for side in LayoutSide.allCases {
                 for columns in [1, 2, 4] {
                     let corners = Arrangement.topLefts(kind, side: side, columns: columns, sizes: sizes, area: area)
-                    let frames = zip(corners, sizes).map { CGRect(x: $0.x, y: $0.y - $1.height, width: $1.width, height: $1.height) }
+                    let frames = zip(corners, sizes).map { CGRect(x: $0.x, y: $0.y, width: $1.width, height: $1.height) }
                     for (i, a) in frames.enumerated() {
                         // Zeilen und Blöcke brechen nach der Breite um, Spalten nach der Höhe
                         XCTAssertTrue(a.minX >= area.minX && a.maxX <= area.maxX, "\(kind) \(side) \(columns): \(a)")
@@ -64,12 +65,12 @@ final class ArrangementTests: XCTestCase {
 
     func testSidesStartAtTheEdgeOrCenterTheBlock() {
         let right = Arrangement.topLefts(.row, side: .right, columns: 2, sizes: Array(sizes.prefix(2)), area: area)
-        XCTAssertEqual(right[0], CGPoint(x: 1440 - 24 - 300, y: 875 - 24))
-        XCTAssertEqual(right[1], CGPoint(x: 1440 - 24 - 300 - 324, y: 875 - 24))      // das nächste links davon
+        XCTAssertEqual(right[0], CGPoint(x: 1440 - 24 - 300, y: 24))
+        XCTAssertEqual(right[1], CGPoint(x: 1440 - 24 - 300 - 324, y: 24))      // das nächste links davon
         let left = Arrangement.topLefts(.row, side: .left, columns: 2, sizes: Array(sizes.prefix(2)), area: area)
-        XCTAssertEqual(left, [CGPoint(x: 24, y: 851), CGPoint(x: 24 + 324, y: 851)])
+        XCTAssertEqual(left, [CGPoint(x: 24, y: 24), CGPoint(x: 24 + 324, y: 24)])
         let middle = Arrangement.topLefts(.row, side: .center, columns: 2, sizes: Array(sizes.prefix(2)), area: area)
-        XCTAssertEqual(middle, [CGPoint(x: 720 - 312, y: 851), CGPoint(x: 720 - 312 + 324, y: 851)])   // Block 624 breit, mittig
+        XCTAssertEqual(middle, [CGPoint(x: 720 - 312, y: 24), CGPoint(x: 720 - 312 + 324, y: 24)])   // Block 624 breit, mittig
     }
 
     /** Wird ein Widget höher, rücken die folgenden nach – nichts überlappt. */
@@ -79,9 +80,36 @@ final class ArrangementTests: XCTestCase {
             Arrangement.topLefts(.column, side: .right, columns: 2, sizes: heights.map { CGSize(width: 300, height: $0) }, area: area)
                 .map { $0.y }
         }
-        XCTAssertEqual(tops(), [851, 627, 503])
+        XCTAssertEqual(tops(), [24, 248, 372])
         heights[0] = 260
-        XCTAssertEqual(tops(), [851, 567, 443])
+        XCTAssertEqual(tops(), [24, 308, 432])
+    }
+
+    /** „Mitte“ rundet ab (gemeinsame Regel): (1920 − 1101) ÷ 2 = 409,5 → 409, nicht 410. */
+    func testCenterRoundsDown() {
+        let wide = CGRect(x: 0, y: 32, width: 1920, height: 1048)
+        let three = Array(repeating: CGSize(width: 351, height: 300), count: 3)
+        XCTAssertEqual(Arrangement.topLefts(.row, side: .center, columns: 2, sizes: three, area: wide).map { $0.x }, [409, 784, 1159])
+        XCTAssertEqual(Arrangement.topLefts(.row, side: .center, columns: 2, sizes: three, area: wide).map { $0.y }, [56, 56, 56])
+    }
+
+    /** Rand und Abstand sind ein Parameter: 36 bei Maßstab 150 (Fälle der gemeinsamen Datei), sonst 24. */
+    func testGapIsAParameter() {
+        let one = [CGSize(width: 100, height: 50)]
+        XCTAssertEqual(Arrangement.topLefts(.row, side: .left, columns: 1, sizes: one, area: area, gap: 36), [CGPoint(x: 36, y: 36)])
+        XCTAssertEqual(Arrangement.topLefts(.row, side: .left, columns: 1, sizes: one, area: area), [CGPoint(x: 24, y: 24)])
+    }
+
+    /** AppKit zählt y nach oben: Der Ursprung eines Fensters ist seine linke untere Ecke, gemessen von unten am Hauptbildschirm. */
+    func testWindowOriginsAreAppKitCoordinates() {
+        // Hauptbildschirm 1440 × 900, Menüleiste 25 oben: Arbeitsbereich (y nach unten) beginnt bei 25
+        let work = CGRect(x: 0, y: 25, width: 1440, height: 875)
+        let origins = Arrangement.windowOrigins(.row, side: .right, columns: 2, sizes: [CGSize(width: 300, height: 200)], area: work,
+                                                mainMaxY: 900)
+        // Oberkante 25 + 24 von oben = 49 von oben = 851 von unten; das Fenster ist 200 hoch: Unterkante bei 651
+        XCTAssertEqual(origins, [CGPoint(x: 1440 - 24 - 300, y: 651)])
+        XCTAssertEqual(Arrangement.windowOrigins(.free, side: .right, columns: 2, sizes: [CGSize(width: 1, height: 1)], area: work,
+                                                 mainMaxY: 900), [])
     }
 
     // ------------------------------------------------------------------ Kürzen

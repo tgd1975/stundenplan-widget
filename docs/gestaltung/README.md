@@ -265,11 +265,13 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
 
 | Seite | Inhalt |
 | --- | --- |
-| Zugänge | Liste der Zugänge; „Zugang hinzufügen“, Schule suchen, Benutzername, Passwort, „Prüfen und speichern“ |
-| Kinder | je Kind „Anzeigename“ und „Geburtstag“ (TT.MM. oder TT.MM.JJJJ) |
-| Anzeige | Kürzel statt Namen, Lehrkraft anzeigen, neu laden alle … Minuten; Design und Fest |
-| Widgets | was die Plattform an Widgets verwaltet (Linux: anlegen, Anordnung, Höhe; Android/iPhone/Mac: über das System) |
-| Info | Version, Beschreibung, Links, Lizenz; **Fehlerbehandlung** mit den Versionen (kopieren) und **Diagnose erstellen …** |
+| Zugänge | Liste der Zugänge; „Zugang hinzufügen“, Schule suchen, Benutzername, Passwort, „Prüfen und speichern“; je Kind „Anzeigename“ und „Geburtstag“ (TT.MM. oder TT.MM.JJJJ) |
+| Widgets | die Widgets: anlegen, Reihenfolge, Inhalt, Kind, Höhe, **Größe** (70 bis 130 %), Hintergrund |
+| Anordnung | Frei, Zeile, Spalte, Block, Ausrichtung; **Bildschirm** der Anordnung |
+| Darstellung | Design und Fest |
+| Allgemein | Kürzel statt Namen, Lehrkraft anzeigen, neu laden alle … Minuten; Info (Version, Beschreibung, Links, Lizenz; **Fehlerbehandlung** mit den Versionen (kopieren) und **Diagnose erstellen …**); Ordner der Dateien (Linux) |
+
+Die fünf Reiter stehen in dieser Reihenfolge auf Linux, Windows und Mac (Android und iPhone behalten ihre Seiten).
 
 - **Texte:** Du-Form, ganze Sätze ohne Ausrufezeichen; ein Fehler sagt, was passiert ist und was zu
   tun ist („Benutzername oder Passwort falsch.“). Das Passwort wird nie angezeigt; der Hinweis
@@ -281,6 +283,9 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
   Die Auswahl heißt auf Windows und Mac „Frei (jedes Widget, wo du es hinziehst)“, unter Linux
   „Frei (bleibt stehen)“, weil sich Conky-Widgets nicht ziehen lassen. Der
   Hinweis, dass das Ziehen mit der Maus die Anordnung auf „Frei“ stellt, entfällt unter Linux.
+
+- **Abweichung: Größe auf Android und iPhone.** Dort gibt es keine Größe je Widget; die Größe bestimmt das System
+  (Raster, Schriftgröße, Widget-Größe auf dem Startbildschirm).
 
 Stand: Linux folgt dem (`linux/einstellungen.py`). Windows und Mac heißen noch „Zugänge &
 Einstellungen“; die Begriffe dort werden beim nächsten Umbau angeglichen.
@@ -295,6 +300,21 @@ Abstände im 2er- und 4er-Raster: `space-1` 2 px, `space-2` 4 px, `space-3` 8 px
 nicht. Ein WinForms-Fenster lässt sich nur mit einer Region runden, und die hat harte Treppen statt glatter Kanten; glatte
 Ecken gingen nur mit einem Fenster mit Alphakanal (`UpdateLayeredWindow`), das ist eine eigene Aufgabe. Bis dahin bleibt
 es bei eckigen Fenstern; was Windows 11 an Ecken selbst zeichnet, ist nicht geprüft.
+
+**Plattformgrenze Windows, Karten im Widget-Board:** Das Bild der Karte nimmt dieselben Werte (Farben, Radien der Zeilen, Abstände).
+Den Rand, die Ecken und den Kopf mit Name und Symbol zeichnet Windows. Schrift und Maße der Karte sind ein Anteil der normalen
+(Schriftgrößen, Zeilenhöhen und Abstände wachsen und schrumpfen gemeinsam; das Bild ist doppelt so dicht gezeichnet): **klein 70 %**,
+**mittel und groß 80 %**. Bei 80 % ist das Fach 12 epx hoch wie bei den iPhone-Widgets, und die längste Zeile des Stundenplans (Fach,
+Marke, Raum) passt in mittel (268 epx) ohne Kürzen. In „klein“ entfallen der Kopf des Bildes (Titel, Datum), der Stand und der Schmuck, damit der
+Platz dem Inhalt bleibt, und die Zeilen sind kürzer, nach dem Vorbild von `nextSmall` am iPhone: bei „Nächste Stunde“ steht in
+Zeile 1 das Fach (fett) und rechts der Raum, in Zeile 2 das Wort und die Zeit in Kürze („Jetzt · bis 10:35“, „Dann · ✗ Entfall“, ⇄ mit
+Änderung), ohne Lehrkraft und ohne „3. Stunde, …“; die Pause steht in einer Zeile („Pause bis 09:50“). Stundenplan, Tests und
+Hausübungen zeigen in klein den Beginn statt „von–bis“, keine Lehrkraft und keine Detailzeile. In „mittel“ zeigen Klassenbuch,
+Abwesenheiten, Mitteilungen und Übersicht nur die Titelzeile (keine Detailzeile, wie Hausübungen), und das Kind steht in der Titelzeile
+rechts statt in einer eigenen Zeile.
+In allen Größen steht der Name der Art (zum Beispiel „Tests“) nur im Kopf der Karte, den Windows zeichnet, nicht noch einmal im
+Bild; der Stundenplan behält „Heute“ oder „Morgen“. Die Pfeile zum Wechseln des Kindes sind die Knöpfe der Karte, im Bild
+stehen nur der Name und „1/2“.
 
 ## Farbvorlagen
 

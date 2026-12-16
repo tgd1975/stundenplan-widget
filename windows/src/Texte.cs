@@ -1,6 +1,6 @@
 ﻿// Erzeugt aus gemeinsam/texte.json – nicht von Hand ändern.
 // Neu erzeugen: python3 tools/gemeinsam_texte.py
-// C# 5: kein $"…", Platzhalter mit +.
+// C# mit .NET 8 (net8.0-windows); schlichter Quelltext, Platzhalter mit +.
 
 namespace StundenplanWidget
 {
@@ -28,6 +28,10 @@ namespace StundenplanWidget
         public const string BereichStundenplan = "Stundenplan";
         public const string BereichTests = "Tests";
         public const string BereichUebersicht = "Übersicht";
+        public const string BildschirmLageLinks = "links vom Hauptbildschirm";
+        public const string BildschirmLageOben = "über dem Hauptbildschirm";
+        public const string BildschirmLageRechts = "rechts vom Hauptbildschirm";
+        public const string BildschirmLageUnten = "unter dem Hauptbildschirm";
         public const string DesignDschungel = "Dschungel";
         public const string DesignEinhorn = "Einhorn";
         public const string DesignGoth = "Goth";
@@ -70,6 +74,18 @@ namespace StundenplanWidget
         }
         public const string EinstBenutzername = "Benutzername";
         public const string EinstBereiche = "Bereiche";
+        public const string EinstBildschirm = "Bildschirm";
+        public static string EinstBildschirmFehlt(int n)
+        {
+            return "Bildschirm " + n.ToString() + " (nicht angeschlossen)";
+        }
+        public const string EinstBildschirmFehltHinweis = "Solange er fehlt, ordnen die Widgets auf dem Hauptbildschirm an.";
+        public const string EinstBildschirmHaupt = "Hauptbildschirm";
+        public const string EinstBildschirmHinweis = "Zeile, Spalte und Block ordnen auf diesem Bildschirm an.";
+        public static string EinstBildschirmZeile(int n, int n_breite, int n_hoehe, string lage)
+        {
+            return "Bildschirm " + n.ToString() + " · " + n_breite.ToString() + " × " + n_hoehe.ToString() + " · " + lage;
+        }
         public const string EinstBreiteNeuerWidgets = "Breite neuer Widgets";
         public const string EinstDateifilterJson = "JSON-Datei (*.json)";
         public const string EinstDeckkraft = "Deckkraft";
@@ -87,6 +103,7 @@ namespace StundenplanWidget
         public const string EinstErstZugang = "Erst einen Zugang hinzufügen";
         public const string EinstFehlerbehandlungTitel = "Fehlerbehandlung";
         public const string EinstFenstertitel = "Stundenplan – Zugänge & Einstellungen";
+        public const string EinstFertig = "Fertig";
         public const string EinstFest = "Fest";
         public const string EinstFestKeines = "keines";
         public const string EinstFesteBeschreibung = "Gelten zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer.";
@@ -96,6 +113,12 @@ namespace StundenplanWidget
         public const string EinstGeburtstagPlatzhalter = "TT.MM.JJJJ";
         public const string EinstGeburtstagUngueltig = "Bitte als TT.MM. oder TT.MM.JJJJ eingeben.";
         public const string EinstGeleseneAusblenden = "Gelesene ausblenden";
+        public const string EinstGroesse = "Größe";
+        public const string EinstGroesseHinweis = "Schrift, Zeilen, Abstände und Breite wachsen gemeinsam; der Umbruch bleibt gleich.";
+        public static string EinstGroesseProzent(int n)
+        {
+            return n.ToString() + " %";
+        }
         public const string EinstGrunddesign = "Hintergrund";
         public const string EinstGrunddesignDunkel = "Dunkel";
         public const string EinstGrunddesignHell = "Hell";
@@ -163,7 +186,10 @@ namespace StundenplanWidget
         public const string EinstPasswortFehlt = "Bitte das Passwort eingeben.";
         public const string EinstRamadanHinweis = "Der Beginn hängt von der Mondsichtung ab und kann je nach Land oder Gemeinde um einen Tag abweichen.";
         public const string EinstRamadanVerschieben = "Ramadan verschieben (Tage)";
+        public const string EinstReiterAllgemein = "Allgemein";
+        public const string EinstReiterAnordnung = "Anordnung";
         public const string EinstReiterAnzeige = "Anzeige";
+        public const string EinstReiterDarstellung = "Darstellung";
         public const string EinstReiterKinder = "Kinder";
         public const string EinstReiterWidgets = "Widgets";
         public const string EinstReiterZugaenge = "Zugänge";
@@ -197,6 +223,7 @@ namespace StundenplanWidget
         public const string EinstWidgetsBeschreibung = "Reihenfolge mit den Pfeilen ändern. Zeile, Spalte und Block ordnen in dieser Reihenfolge an.";
         public const string EinstZugaengeBeschreibung = "Schüler- und Eltern-Konten bei WebUntis";
         public const string EinstZugangDialogTitel = "Stundenplan – WebUntis-Zugang";
+        public const string EinstZugangEinrichten = "Zugang einrichten";
         public static string EinstZugangEntfernenFrage(string name)
         {
             return name + " entfernen?";
@@ -321,6 +348,11 @@ namespace StundenplanWidget
         {
             return text + " (" + bemerkung + ")";
         }
+        public static string HausuebungenBisFreitag(int n)
+        {
+            return n.ToString() + " bis Freitag";
+        }
+        public const string HausuebungenNichtsBisMorgen = "Nichts bis morgen";
         public const string HinweisKind = "Rechtsklick → „Kind“.";
         public const string HinweisKlasseEintragen = "Ggf. beim Zugang eine Klasse eintragen.";
         public const string HinweisNichtEingerichtet = "per Rechtsklick → „Zugänge & Einstellungen …“ einen WebUntis-Zugang eintragen.";
@@ -329,6 +361,7 @@ namespace StundenplanWidget
         public const string HinweisWidgetHinzufuegenSymbol = "Neue über dieses Symbol: „Widget hinzufügen“.";
         public const string HinweisZugangsdatenEintragen = "Jetzt Benutzername und Passwort eintragen.";
         public const string HinweisZumLaden = "";
+        public const string KarteNichtEingerichtet = "Noch nicht eingerichtet: Zugang einrichten";
         public static string KindNameVorgabe(string kennung)
         {
             return "Kind " + kennung;
@@ -357,11 +390,14 @@ namespace StundenplanWidget
         public const string MeldungAlleWidgetsEntfernt = "Alle Widgets entfernt.";
         public const string MenueBeenden = "Beenden";
         public const string MenueEinstellungen = "Zugänge & Einstellungen …";
+        public const string MenueGroesse100 = "100 %";
+        public const string MenueGroesser = "Größer";
         public const string MenueImmerImVordergrund = "Immer im Vordergrund";
         public static string MenueKindMitKlasse(string name, string klasse)
         {
             return name + " (" + klasse + ")";
         }
+        public const string MenueKleiner = "Kleiner";
         public const string MenueWebuntisOeffnen = "WebUntis im Browser öffnen";
         public const string MenueWidgetHinzufuegen = "Widget hinzufügen";
         public const string MitteilungNachrichtDesTages = "Nachricht des Tages";
@@ -433,6 +469,7 @@ namespace StundenplanWidget
             return bereich + ": " + fehler;
         }
         public const string Speichern = "Speichern";
+        public const string SperrFehler = "Fehler – in der App öffnen";
         public const string StatusAktualisiere = "Aktualisiere …";
         public static string StatusStand(string zeit)
         {
@@ -492,6 +529,10 @@ namespace StundenplanWidget
             return "WebUntis-Version: " + version;
         }
         public const string TestWebuntisVersionUnbekannt = "WebUntis-Version: unbekannt";
+        public static string TestsDieseWoche(int n)
+        {
+            return n.ToString() + " diese Woche";
+        }
         public static string UebersichtEintragDetail(string tag, string titel)
         {
             return tag + ": " + titel;
@@ -548,12 +589,20 @@ namespace StundenplanWidget
             return "+ " + n.ToString() + " weitere";
         }
         public const string WidgetSammel = "Sammel";
+        public const string WidgetartAbwesenheitenInfo = "Abwesenheiten und Verspätungen der letzten 30 Tage, entschuldigte nur 7 Tage lang (einstellbar).";
+        public const string WidgetartHausuebungenInfo = "Offene Hausübungen nach Fälligkeit, danach erledigte.";
+        public const string WidgetartKlassenbuchInfo = "Klassenbucheinträge der letzten 30 Tage.";
+        public const string WidgetartMitteilungenInfo = "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (einstellbar).";
         public const string WidgetartNaechsteStundeInfo = "Was jetzt ist und was als Nächstes kommt: Stunde, Pause, dann.";
+        public const string WidgetartSammelInfo = "Mehrere Bereiche an einem Platz, als Liste – du wählst, welche.";
+        public const string WidgetartStundenplanInfo = "Heutiger Schultag – nach der letzten Stunde der nächste.";
+        public const string WidgetartTestsInfo = "Tests und Schularbeiten der nächsten sechs Wochen.";
+        public const string WidgetartUebersichtInfo = "Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten.";
         public const string WinBit32 = "32-Bit";
         public const string WinBit64 = "64-Bit";
         public static string WinDebugDotnet(string version)
         {
-            return ".NET Framework " + version;
+            return ".NET " + version;
         }
         public static string WinDebugWindows(string system, string build, string bit)
         {

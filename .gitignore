@@ -17,3 +17,14 @@ adb_dumps/
 *.pem
 *.b64
 *.keychain-db
+windows/**/bin/
+windows/**/obj/
+windows/**/TestResults/
+windows/dist/
+
+# Abdeckung (tools/ci/abdeckung.py): Messdaten und Berichte, nur lokal und in der CI
+.coverage*
+coverage-*.json
+abdeckung/
+abdeckung-roh/
+coverlet/

@@ -1,15 +1,21 @@
 # Sperrbildschirm und Nächste Stunde
 
-Stand 2026-12-11, **entschieden**: Der Besitzer hat am 2026-12-11 Plattformen, Umfang und
+Stand 2026-12-15, **umgesetzt**: Der Besitzer hat am 2026-12-11 Plattformen, Umfang und
 Auslieferung entschieden (SBE-1 bis SBE-8). **Umgesetzt 2026-12-11:** SB-1, SB-2, SB-4, SB-9 und SB-10 (die Website ohne
 Sperrbildschirm), das Widget „Nächste Stunde“ am Startbildschirm und am Schreibtisch auf allen fünf Plattformen (TD-88 bis
-TD-92 in `TODO.md`). **Offen:** der Sperrbildschirm (SB-3, SB-5 bis SB-8), noch nicht begonnen; das Konzept bleibt deshalb in
-`offen/`. Offen ist auch, was die Windows-Probe SB-6 klärt.
+TD-92 in `TODO.md`). **Den Rest hat die Gesamtumsetzung (GU) am 2026-12-15 erledigt:** SB-3 (Android-Sperrbildschirm) als GU-10
+(#196, TD-102): die fünf Widgets ohne Sperrbildschirm in `res/xml-v36/`, geprüft am Emulator mit Android 16 QPR2 (API 36.1; Ablauf
+`android-emulator.yml`, Job „Sperrbildschirm“); SB-5 (iPhone-Sperrbildschirm) als GU-9 (#195, TD-101); SB-6 bis SB-8 (Windows:
+Probe, Widget-Anbieter, Paket und Store) als GU-1 (#185), GU-4 (#193) und GU-5 (#194); der Rest von SB-10 (Website und
+Anleitungen) als GU-12 (#201, TD-104). Was nur der Besitzer prüfen kann – was der Sperrbildschirm und das Widget-Board von Windows
+am echten PC zeigen (TD-106), und die Einreichung im Microsoft Store (TD-107, TD-108) –, steht in `TODO.md`.
+
+**Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
 
 Ein Blick aufs gesperrte Handy oder auf den Sperrbildschirm des PCs soll sagen, **was jetzt ist und
 wohin es als Nächstes geht**. Dafür bekommt jede Plattform mit Sperrbildschirm ein kleines Widget
 „Nächste Stunde“: iPhone, Android und Windows. Android und iPhone bekommen es auch für den
-Startbildschirm. Die Idee stammt aus LW-2 (Nächste Stunde) in [lehrer.md](lehrer.md). Dieses Konzept
+Startbildschirm. Die Idee stammt aus LW-2 (Nächste Stunde) in [lehrer.md](../offen/lehrer.md). Dieses Konzept
 baut sie zuerst für Schülerinnen, Schüler und Eltern. Die Zeilen für Lehrkräfte (Pausenaufsicht,
 „Vertretung für …“) setzt später LS-3 (Mein Tag, Nächste Stunde) darauf.
 
@@ -72,7 +78,7 @@ Vorher, als Frage (2026-12-11): „haben wir für die sperrbildschirme auch info
    WidgetKit über einen Eintrag je Wechsel, Android über einen Wecker je Wechsel ohne Recht auf exakte
    Wecker, Windows über den Widget-Anbieter. Geladen wird wie bisher.
 3. **Ohne Farbe lesbar.** Am Sperrbildschirm des iPhones gibt es keine Farbe. Änderungen tragen
-   darum immer ein Zeichen und ein Wort: ⇄ für Raum oder Lehrkraft, ✕ für Entfall. Das gilt auch dort,
+   darum immer ein Zeichen und ein Wort: ⇄ für Raum oder Lehrkraft, ✗ für Entfall. Das gilt auch dort,
    wo Farbe möglich ist.
 4. **Am Sperrbildschirm nichts Heikles.** Ihn sieht jeder, der das Gerät in die Hand nimmt. Erlaubt
    sind „Nächste Stunde“, Stundenplan, Tests und Hausübungen. Klassenbuch, Abwesenheiten und
@@ -107,7 +113,7 @@ Vier Zeilen, je nach Tageszeit:
 
 - **Vor der Schule:** „1. Stunde 07:50“ mit Fach, Raum und Lehrkraft.
 - **In einer Stunde, in der Pause:** wie oben.
-- **Die nächste Stunde entfällt:** sie steht da, mit ✕ und „entfällt“. Die Zeile danach zeigt die
+- **Die nächste Stunde entfällt:** sie steht da, mit ✗ und „entfällt“. Die Zeile danach zeigt die
   Stunde, die wirklich stattfindet.
 - **Nach der letzten Stunde:** „Schluss für heute“ und die erste Stunde des nächsten Schultags. Der
   Tag wechselt nach derselben Regel wie `pick_day` in `docs/DESIGN.md`.
@@ -139,7 +145,7 @@ Startbildschirm steht er wie in den anderen Widgets im Kopf.
 
   ![SB-5: Stundenplan, Tests und Hausübungen am iPhone-Sperrbildschirm](sperrbildschirm/sb-5.png)
 
-  - *Stundenplan:* die nächsten Stunden von jetzt an, mit ⇄ und ✕.
+  - *Stundenplan:* die nächsten Stunden von jetzt an, mit ⇄ und ✗.
   - *Tests:* der nächste Test mit Tag, Fach und Art, darunter, wie viele diese Woche noch kommen. Im
     Kreis: die Zahl dieser Woche.
   - *Hausübungen:* was bis morgen fällig ist, darunter, was bis Freitag noch dazukommt. Im Kreis:
@@ -160,8 +166,11 @@ Startbildschirm steht er wie in den anderen Widgets im Kopf.
   Android-Versionen lesen den Ordner nicht und bleiben unverändert.
 - Die Farben bleiben unsere Designs statt der dynamischen Systemfarben (Grundsatz 7). Google
   empfiehlt dynamische Farben, verlangt sie aber nicht.
-- Prüfen lässt sich das im Emulator mit einem Abbild von Android 16 QPR2, sobald es für die CI eines
-  gibt. Bis dahin auf einem Gerät mit dem Update. Das steht in SB-3 (Android-Sperrbildschirm).
+- Geprüft im Emulator mit dem Abbild `system-images;android-36.1;google_apis;x86_64` (Android 16 QPR2, SDK_INT 36, volle
+  Version 36.1; Quelle: `sdkmanager --list`, 2026-12-15). Qualifier ist `-v36`: QPR2 meldet SDK_INT 36, der Ordner gilt damit auch
+  für Android 16 ohne QPR2, wo die Kategorie nichts bewirkt. Den Namen `not_keyguard` kennt das Platform-SDK ab 36; mit
+  `compileSdk` 35 nimmt aapt2 nur die Zahl (9 = `home_screen` + `not_keyguard`), die Datei erklärt das. Die Auswahl „Lock
+  screen widgets“ zeigt von der App genau vier Widgets (Nächste Stunde, Stundenplan, Tests, Hausübungen).
 
 ### Windows
 
@@ -172,7 +181,7 @@ auch der Sperrbildschirm.
   bestehenden App in **einem** MSIX-Paket. Es liefert Adaptive Cards: „Nächste Stunde“ klein (Jetzt
   und Dann) und mittel (alle vier Zeilen), dazu Stundenplan, Tests und Hausübungen in mittel, mit
   demselben Inhalt wie die Rechtecke am iPhone (SBE-5). Die Gestaltung bestimmt hier weitgehend
-  Windows. Es gibt kein Schmuckbild und Farbe nur für ⇄ und ✕.
+  Windows. Es gibt kein Schmuckbild und Farbe nur für ⇄ und ✗.
 - **Daten:** Der Anbieter meldet sich nicht selbst an. Er liest den Zwischenspeicher
   `cache-<id>.json` der App und rechnet „Nächste Stunde“ mit demselben Code (`Logic.cs` wird für
   beide übersetzt). Grund: eine Anmeldung je Zugang statt zwei, kein zweiter Ort für

@@ -87,6 +87,35 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
     Zu jedem Stundenwechsel gibt es einen eigenen Eintrag. Das System zeichnet ihn selbst, er kann
     deshalb ein wenig später kommen.
 
+    **Am Sperrbildschirm** gibt es drei Formen. Sie sind einfarbig und das System tönt sie passend
+    zum Hintergrundbild. Weil es keine Farbe gibt, steht bei jeder Änderung ein Zeichen: ⇄ für Raum
+    oder Lehrkraft, ✗ für eine Stunde, die ausfällt. Das Wort „Entfall“ steht dazu nur im
+    Rechteck („✗ Deutsch · Entfall“); im Kreis und in der Zeile über der Uhr reicht der Platz nur
+    für das Zeichen.
+
+    - **Rechteck:** drei Zeilen. In der Stunde zum Beispiel „Jetzt Mathematik · 204“, „bis 09:35,
+      dann“ und „Englisch · 112 ⇄“. In der Pause „Pause bis 09:50“, „dann“ und die nächste Stunde.
+      Vor der ersten Stunde, nach Schluss und in den Ferien steht dort, was im mittleren Widget
+      steht, kürzer. Die Lehrkraft und die Stundennummer der laufenden Stunde fehlen im Rechteck,
+      dafür reicht der Platz nicht.
+    - **Kreis:** die nächste Stunde: oben „Dann“, in der Mitte das Kürzel des Fachs, unten der Raum
+      und ein ⇄, wenn er sich ändert. Ist die nächste Stunde erst morgen, steht oben „morgen“ oder
+      der Wochentag.
+    - **Zeile über der Uhr:** Fach, Beginn und Raum der nächsten Stunde, zum Beispiel „E 09:50 · 112“.
+      Das System setzt das Datum davor.
+
+    ![Nächste Stunde am Sperrbildschirm, Vorschau in der App: Rechteck mit Jetzt Englisch und Dann Biologie, Kreis mit BIO, Zeile BIO 11:40 · BIO1](../assets/bilder/iphone-sperr_naechste_stunde-standard-hell.png#only-light)
+    ![Nächste Stunde am Sperrbildschirm, Vorschau in der App: Rechteck mit Jetzt Englisch und Dann Biologie, Kreis mit BIO, Zeile BIO 11:40 · BIO1](../assets/bilder/iphone-sperr_naechste_stunde-standard-dunkel.png#only-dark)
+
+    Das Bild zeigt die Vorschau in der App. Am echten Sperrbildschirm tönt das System die Formen
+    passend zum Hintergrundbild.
+
+    Hat der Zugang mehrere Kinder, steht im Rechteck der Vorname des Kindes. Welches Kind das
+    Widget zeigt, stellst du beim Hinzufügen ein, wie bei den anderen Widgets. Ein Tipp öffnet die
+    App; vorher verlangt das iPhone das Entsperren. Nur „Nächste Stunde“, Stundenplan, Tests und
+    Hausübungen gibt es am Sperrbildschirm. Klassenbuch, Abwesenheiten, Mitteilungen, Übersicht und
+    Sammel nie, weil jeder sie sieht, der das iPhone in die Hand nimmt.
+
 === "Android"
 
     ![Nächste Stunde auf Android, klein: Englisch läuft bis 10:35, dann entfällt Geschichte](../assets/bilder/android-naechste_stunde_klein-standard-hell.png#only-light)
@@ -101,6 +130,15 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
     Android weckt das Widget zu jedem Stundenwechsel. Es darf ihn bis zu einer Minute später
     zeichnen.
 
+    **Am Sperrbildschirm** steht es ab **Android 16 mit dem Update QPR2**. Bei Pixel-Handys kam es
+    im Dezember 2025, bei anderen Herstellern bestimmen sie den Zeitpunkt. Wisch am gesperrten Handy
+    nach links und füge das Widget dort hinzu. Android fragt dafür nach deiner PIN. Auf älteren
+    Android-Versionen steht das Widget nur auf dem Startbildschirm.
+
+    Am Sperrbildschirm gibt es **Nächste Stunde**, **Stundenplan**, **Tests** und **Hausübungen**.
+    Klassenbucheinträge, Abwesenheiten, Mitteilungen, Übersicht und Sammel zeigt Android dort nicht
+    zur Auswahl, denn sie enthalten mehr, als jeder am gesperrten Handy sehen soll.
+
 === "Windows und Mac"
 
     ![Nächste Stunde auf dem Mac: Pause bis 10:35, dann Englisch mit Raumänderung, danach Biologie](../assets/bilder/mac-naechste-standard-hell.png#only-light)
@@ -114,6 +152,19 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
 
     Unter Windows zeichnet sich das Widget zur vollen Minute neu. Am Mac wechselt es höchstens 15
     Sekunden danach.
+
+    Unter Windows 11 gibt es das Widget auch im Widget-Board, in **klein** und **mittel**. **Klein**
+    zeigt Jetzt und Dann, in der Pause Pause und Dann. **Mittel** zeigt alle Zeilen. Wie du eine
+    Karte aufstellst, steht unter
+    [Windows](../anleitung/windows.md#die-widgets-im-widget-board).
+
+    ![Nächste Stunde im Widget-Board, klein: Englisch läuft bis 10:35, dann entfällt Geschichte](../assets/bilder/windows-karte_naechste_stunde_klein-standard-hell.png#only-light){ width="112" }
+    ![Nächste Stunde im Widget-Board, klein: Englisch läuft bis 10:35, dann entfällt Geschichte](../assets/bilder/windows-karte_naechste_stunde_klein-standard-dunkel.png#only-dark){ width="112" }
+    ![Nächste Stunde im Widget-Board, mittel: Jetzt Englisch, dann Geschichte mit Entfall, danach Physik mit Vertretung](../assets/bilder/windows-karte_naechste_stunde_mittel-standard-hell.png#only-light){ width="268" }
+    ![Nächste Stunde im Widget-Board, mittel: Jetzt Englisch, dann Geschichte mit Entfall, danach Physik mit Vertretung](../assets/bilder/windows-karte_naechste_stunde_mittel-standard-dunkel.png#only-dark){ width="268" }
+
+    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte, ohne Knöpfe. Sie zeigt nur an,
+    ein Tippen öffnet nichts. Der Mac hat am Sperrbildschirm keine Widgets.
 
 === "Linux"
 

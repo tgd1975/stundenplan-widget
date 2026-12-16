@@ -4,14 +4,28 @@ name: Release
 # letzten Release berechnen (tools/versionen.py), mit diesen Versionen bauen und testen (ci.yml),
 # Tags setzen und das GitHub-Release anlegen. Ohne geändertes Artefakt kein Release.
 # Regeln: docs/entwicklung/releases.md. Von Hand startbar (auf release), z. B. nach einem Fehlschlag.
+# Windows-Paket für den Microsoft Store (GU-5): neben der ZIP baut windows-paket.yml ein MSIX-Bundle (Job „paket“), es geht mit Prüfsumme und
+# Herkunftsnachweis ins Release; der Job „store“ lädt es danach hoch (Environment microsoft-store, docs/entwicklung/store.md).
+# Trockenlauf (von Hand, jeder Branch): berechnet den Plan und baut nur das Store-Paket als Artefakt; kein Tag, kein Release, kein Upload.
 
 on:
   push:
     branches: [release]
   workflow_dispatch:
+    inputs:
+      trockenlauf:
+        description: "Trockenlauf: nur das Paket für den Microsoft Store bauen (Artefakt windows-store), nichts veröffentlichen"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+# Die Store Developer CLI (msstore) in fester Version; tools/ci/msstore_holen.ps1 lädt sie selbst, rechnet die Prüfsumme nach und prüft die
+# Signatur. Die Prüfsumme ist die der Datei MSStoreCLI-win-x64.zip auf der Release-Seite des Herstellers (selbst nachgerechnet).
+env:
+  MSSTORE_CLI_VERSION: v0.4.5
+  MSSTORE_CLI_SHA256: a47aac4fc8e48ea7a46d9ac6e99988a881000eb9750ecdc9632b90cd05389060
 
 # Releases nacheinander: der nächste Plan sieht die Tags des vorigen.
 concurrency:
@@ -21,7 +35,9 @@ concurrency:
 jobs:
   plan:
     name: Versionen berechnen
-    if: github.ref == 'refs/heads/release'   # auch ein Start von Hand gibt nur release frei
+    # auch ein Start von Hand gibt nur release frei; der Trockenlauf darf auf jedem Branch laufen, weil er nichts veröffentlicht
+    # (build, release und store haben ihre eigene Bedingung dafür)
+    if: github.ref == 'refs/heads/release' || (github.event_name == 'workflow_dispatch' && inputs.trockenlauf)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -33,22 +49,49 @@ jobs:
       ios: ${{ steps.plan.outputs.ios }}
       mac: ${{ steps.plan.outputs.mac }}
       tags: ${{ steps.plan.outputs.tags }}
+      windows_msix: ${{ steps.plan.outputs.windows_msix }}
+      windows_msix_alt: ${{ steps.plan.outputs.windows_msix_alt }}
+      windows_neu: ${{ steps.plan.outputs.windows_neu }}
+      store_bereit: ${{ steps.identitaet.outputs.bereit }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
           fetch-depth: 0
+      # Der Release-Lauf zählt nur Tags, die der Stand enthält (--nur-bis); der Trockenlauf auf einem anderen Branch sieht dagegen alle Tags
       - id: plan
-        run: python3 tools/versionen.py plan --nur-bis --github --notizen notizen.md
+        env:
+          TROCKENLAUF: ${{ inputs.trockenlauf && 'true' || 'false' }}
+        run: |
+          if [ "$TROCKENLAUF" = true ]; then
+            python3 tools/versionen.py plan --github --notizen notizen.md
+          else
+            python3 tools/versionen.py plan --nur-bis --github --notizen notizen.md
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.plan.outputs.release == 'true'
         with:
           name: release-notizen
           path: notizen.md
+      # Ist die Paketidentität aus Partner Center noch nicht eingetragen (Platzhalter), gibt es kein Store-Paket: eine Warnung, der Release läuft weiter.
+      - id: identitaet
+        name: Paketidentität für den Store eingetragen?
+        run: |
+          if python3 windows/paket/manifest.py --profil store --identitaet-pruefen; then
+            echo "bereit=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "bereit=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Store-Paket::Kein Paket für den Microsoft Store in diesem Lauf: Die Paketidentität ist noch nicht eingetragen (windows/paket/identitaet.json, siehe docs/entwicklung/store.md, Teil 1). Alles andere läuft durch."
+          fi
 
   build:
     needs: plan
-    if: needs.plan.outputs.release == 'true'
+    if: needs.plan.outputs.release == 'true' && !inputs.trockenlauf
+    # ci.yml ist hier ein aufgerufener Workflow und darf nicht mehr Rechte haben als dieser Job: Sein Job „abdeckung“
+    # verlangt zusätzlich actions: read (Artefakt des letzten Laufs auf main); alle anderen Jobs bleiben bei contents: read
+    permissions:
+      contents: read
+      actions: read
     uses: ./.github/workflows/ci.yml
     with:
       android_version: ${{ needs.plan.outputs.android }}
@@ -65,9 +108,30 @@ jobs:
       signatur_mac_schluessel_pem: ${{ secrets.MAC_SIGN_KEY_PEM }}
       signatur_mac_zertifikat_pem: ${{ secrets.MAC_SIGN_CERT_PEM }}
 
+  # Das Windows-Paket für den Microsoft Store (GU-5): nur, wenn die Identität eingetragen ist und Windows in diesem Release eine neue Version hat
+  # (der Store lehnt eine Version ab, die er schon hat). Im Trockenlauf immer, mit der Nummer der letzten Windows-Version (ein Paket für die
+  # erste Einreichung von Hand; die Nummer des nächsten Releases ist dann noch frei).
+  paket:
+    name: Windows-Paket für den Store
+    needs: plan
+    if: needs.plan.outputs.store_bereit == 'true' && ((needs.plan.outputs.release == 'true' && needs.plan.outputs.windows_neu == 'true' && !inputs.trockenlauf) || inputs.trockenlauf)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/windows-paket.yml
+    with:
+      profil: store
+      msix_version: ${{ inputs.trockenlauf && (needs.plan.outputs.windows_msix_alt || '2.0.0.0') || needs.plan.outputs.windows_msix }}
+      datei_version: ${{ inputs.trockenlauf && 'trockenlauf' || needs.plan.outputs.windows }}
+
   release:
     name: Release anlegen
-    needs: [plan, build]
+    needs: [plan, build, paket]
+    # build ist im Trockenlauf übersprungen, dann läuft dieser Job nicht. „paket“ darf übersprungen sein (keine neue Windows-Version, Identität
+    # fehlt) und auch scheitern: ein Fehler beim Bau des Store-Pakets hält das Release nicht auf (Grundsatz 5, die Prüfsummen laufen dann ohne
+    # Bundle, der Job „store“ lädt nichts hoch); abgebrochen darf es nicht sein.
+    if: >-
+      always() && github.ref == 'refs/heads/release' && !inputs.trockenlauf && needs.plan.result == 'success' && needs.build.result == 'success'
+      && (needs.paket.result == 'success' || needs.paket.result == 'skipped' || needs.paket.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -80,11 +144,14 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: dist
-          pattern: "{android,windows,linux,ios,mac}"
+          pattern: "{android,windows,windows-store,linux,ios,mac}"
           merge-multiple: true
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-notizen
+      - name: Hinweis, wenn der Bau des Store-Pakets gescheitert ist
+        if: needs.paket.result == 'failure'
+        run: echo "::warning title=Store-Paket::Der Bau des Pakets für den Microsoft Store ist gescheitert; das Release geht ohne Bundle weiter und der Upload entfällt. Lauf „Windows-Paket“ in diesem Lauf ansehen und mit Re-run failed jobs wiederholen."
       - name: Prüfsummen
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
@@ -120,3 +187,75 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*
+
+  # Der Upload in den Microsoft Store. Nur hier liegen die Zugangsdaten (Environment microsoft-store mit Schutzregel: Freigabe durch den
+  # Besitzer, nur Branch release); der Job läuft erst, wenn das Release steht, und ein Fehler hier lässt das Release unberührt (Re-run failed
+  # jobs). Fehlen die Secrets, überspringt tools/ci/store_einreichen.py den Upload mit einer Meldung und der Lauf bleibt grün.
+  store:
+    name: Microsoft Store
+    needs: [plan, paket, release]
+    if: needs.paket.result == 'success' && needs.release.result == 'success' && !inputs.trockenlauf
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: microsoft-store
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-store
+          path: store
+      # Die Store Developer CLI in fester Version, selbst geladen und geprüft (Prüfsumme und Signatur von Microsoft), keine fremde Aktion
+      - name: Store-CLI holen und prüfen
+        shell: pwsh
+        run: tools/ci/msstore_holen.ps1 -Version $env:MSSTORE_CLI_VERSION -Sha256 $env:MSSTORE_CLI_SHA256 -Ziel "$env:RUNNER_TEMP\msstore"
+      - name: Paket einreichen (ohne Secrets wird übersprungen)
+        shell: pwsh
+        env:
+          MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+          MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+          MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+          MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+        run: |
+          $bundle = @(Get-ChildItem store -Filter *.msixbundle)
+          if ($bundle.Count -ne 1) { throw "Erwartet genau ein .msixbundle im Artefakt windows-store, gefunden: $($bundle.Count)" }
+          python tools/ci/store_einreichen.py --bundle $bundle[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  # Nur im Trockenlauf: derselbe Weg wie „store“, aber ohne Environment und ohne Secrets – er zeigt, dass die Store-CLI sich einrichten lässt
+  # (Aktion, Version) und dass der Upload ohne Secrets mit einer Meldung übersprungen wird.
+  store-probe:
+    name: Store-CLI und Überspringen ohne Secrets (Trockenlauf)
+    needs: paket
+    if: inputs.trockenlauf && needs.paket.result == 'success'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-store
+          path: store
+      - name: Store-CLI holen und prüfen
+        shell: pwsh
+        run: tools/ci/msstore_holen.ps1 -Version $env:MSSTORE_CLI_VERSION -Sha256 $env:MSSTORE_CLI_SHA256 -Ziel "$env:RUNNER_TEMP\msstore"
+      - name: Ohne Secrets wird übersprungen
+        shell: pwsh
+        run: |
+          $bundle = @(Get-ChildItem store -Filter *.msixbundle)
+          if ($bundle.Count -ne 1) { throw "Erwartet genau ein .msixbundle, gefunden: $($bundle.Count)" }
+          python tools/ci/store_einreichen.py --bundle $bundle[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

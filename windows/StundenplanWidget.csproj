@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Die Windows-App (WinForms, .NET 8). Bauen und Ausliefern: windows/README.md, „Selbst bauen“.
+       Der ausgelieferte Build kennt den Schalter MOCK nie (SI-5); ihn setzt allein das Testprojekt in tests/.
+       Zwei Fassungen desselben Programms (Grundsatz 2, GU-4): ohne Angabe die ZIP wie bisher, ohne Windows App SDK und ohne Anbieter;
+       mit -p:Paket=true (windows/paket/bauen.ps1) das Programm für das MSIX, das zugleich Widget-Anbieter für das Widget-Board ist. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>StundenplanWidget</AssemblyName>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- Die ZIP bringt die Laufzeit selbst mit (dotnet publish mit -r win-x64 und self-contained); die Kennung steht hier,
+         damit die Lock-Datei auch das Paket für win-x64 abdeckt. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Paket)' == 'true'">
+    <!-- Das Windows App SDK (Widget-Anbieter) braucht die Windows-Version im Namen des Zielframeworks. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <!-- Das Windows App SDK mit eigener Laufzeit verlangt beim Bauen eine Architektur; ohne Angabe (-r) gilt x64. -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <DefineConstants>$(DefineConstants);ANBIETER</DefineConstants>
+    <!-- Die Laufzeit des Windows App SDK wird mitgeliefert (kein Framework-Paket); das Paket trägt die Einträge des Anbieters selbst
+         ein (windows/paket/manifest.py). -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSdkBootstrapInitialize>false</WindowsAppSdkBootstrapInitialize>
+    <WindowsAppSdkUndockedRegFreeWinRTInitialize>false</WindowsAppSdkUndockedRegFreeWinRTInitialize>
+    <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>
+    <DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>
+    <!-- eigene Lock-Datei: andere Pakete als die ZIP -->
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)/$(MSBuildProjectName).paket.packages.lock.json</NuGetLockFilePath>
+    <!-- Unter Linux und macOS (nur zum Übersetzen und Prüfen; ausgeliefert wird unter Windows) gibt es mt.exe nicht: ein Ersatz kopiert das Manifest. -->
+    <ManifestTool Condition="'$(OS)' != 'Windows_NT'">$(MSBuildThisFileDirectory)paket/manifest-ersatz.sh</ManifestTool>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+    <!-- Schmuckbilder für das Design „Jahreszeiten und Feste“, eingebettet wie bisher (Name decor.<Datei>) -->
+    <EmbeddedResource Include="..\assets\decor\*.png" LogicalName="decor.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- DPAPI (Windows-Datenschutz, SI-1) kommt unter .NET 8 aus diesem Paket von Microsoft, nicht aus dem Framework. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Paket)' == 'true'">
+    <Compile Include="anbieter\**\*.cs" />
+    <!-- Widget-Anbieter: feste Versionen wie in der Probe GU-1 (der Satz, den die Metapaket-Fassung 2.5.1 mitbringt, ohne WinUI, KI und Suche). -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.Base" Version="2.0.4" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.3.12" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Widgets" Version="2.0.5" />
+  </ItemGroup>
+</Project>

@@ -103,6 +103,7 @@ class TabelleTest(unittest.TestCase):
             ".gitignore", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
             "konzepte/offen/lehrer.md", "konzepte/erledigt/ci-sparsam.md", "konzepte/bilder/neu.png", "docs/feste/fest.md",
+            "probe/windows-widget/README.md", "probe/windows-widget/Quelle/Program.cs",
             ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py",
             "tools/test_pr_warten.py", "tools/test_ci_skripte.py", "tools/test_mac_signieren.py")})
 
@@ -266,8 +267,12 @@ class WorkflowTest(unittest.TestCase):
     def test_jeder_bereich_hat_seine_ausgabe_und_seinen_job(self):
         # „Betroffen?“ gibt jeden Bereich der Tabelle aus; jeder Job fragt nach genau einem
         text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        ausgaben = re.findall(r"^      (\w+): \$\{\{ steps\.bereiche\.outputs\.\1 \}\}$", text, re.M)
+        # Nach dem Merge auf main laufen die Jobs mit Abdeckungsmessung immer (Vergleichswert der Ratsche, GU-3)
+        messen = r"(?: == 'true' \|\| steps\.nachmerge\.outputs\.messen == 'true')?"
+        ausgaben = re.findall(r"^      (\w+): \$\{\{ steps\.bereiche\.outputs\.\1" + messen + r" \}\}$", text, re.M)
         self.assertEqual(ausgaben, list(ci_betroffen.TABELLE))
+        mit_messung = re.findall(r"^      (\w+): \$\{\{ steps\.bereiche\.outputs\.\1 == 'true' \|\| steps\.nachmerge", text, re.M)
+        self.assertEqual(mit_messung, ["linux", "windows", "android", "swift"])
         for bereich in ci_betroffen.TABELLE:
             self.assertIn(f"if: needs.betroffen.outputs.{bereich} == 'true'", text, bereich)
 
@@ -282,7 +287,12 @@ class WorkflowTest(unittest.TestCase):
         for block in je_job:
             name = block.split(":", 1)[0]
             with self.subTest(job=name):
-                self.assertNotRegex(block, r"(?m)^    permissions:")
+                if name == "abdeckung":
+                    # GU-3: allein dieser Job darf zusätzlich lesen, welche Artefakte es gibt, und das von main laden
+                    # (actions: read), sonst nichts; er schreibt nichts, und Secrets hat er nicht
+                    self.assertRegex(block, r"(?m)^    permissions:\n      contents: read\n      actions: read\n    steps:")
+                else:
+                    self.assertNotRegex(block, r"(?m)^    permissions:")
                 if name not in ("android", "mac"):
                     self.assertNotIn("secrets.", block)
         android = next(b for b in je_job if b.startswith("android:"))
@@ -302,6 +312,25 @@ class WorkflowTest(unittest.TestCase):
         vor_dem_schritt = mac[:mac.index("- name: Fest signieren")]
         self.assertNotIn("secrets.", vor_dem_schritt)
         self.assertNotIn("MAC_SIGN", vor_dem_schritt)
+
+    def test_abdeckung_vergleichswert_nur_von_main_und_ohne_token_im_pruefschritt(self):
+        # GU-3 (SI-8): Der Vergleichswert der Ratsche kommt nur aus einem Push-Lauf von ci.yml auf main dieses Repositorys –
+        # nie aus einem Pull Request oder Fork –, und der Schritt, der Code des Pull Requests ausführt, hat kein Token.
+        text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        job = text.split("\n  abdeckung:\n", 1)[1].split("\n  # Je Lauf ein anderer Name", 1)[0]
+        self.assertIn("workflows/ci.yml/runs?branch=main&event=push", job)
+        schritte = re.split(r"(?m)^      - ", job)
+        suche = next(x for x in schritte if x.startswith("name: Vergleichswert von main suchen"))
+        auswerten = next(x for x in schritte if x.startswith("name: Zahlen auswerten und prüfen"))
+        self.assertIn("GH_TOKEN: ${{ github.token }}", suche)
+        for x in schritte:
+            if x is not suche and "uses: actions/download-artifact" not in x:
+                self.assertNotIn("github.token", x)
+        self.assertNotIn("TOKEN", auswerten)
+        # Der Lauf des Release-Workflows ruft ci.yml mit denselben zwei Rechten auf (ein aufgerufener Workflow darf nicht mehr haben)
+        release = (WURZEL / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        build = release.split("\n  build:\n", 1)[1].split("\n    with:", 1)[0]
+        self.assertIn("    permissions:\n      contents: read\n      actions: read\n    uses: ./.github/workflows/ci.yml", build)
 
     def test_linux_paket_nimmt_alle_module_ausser_tests_mit(self):
         # RF-7 und L6 legen neue Module in linux/ an: weder ci.yml noch install.sh dürfen sie einzeln aufzählen

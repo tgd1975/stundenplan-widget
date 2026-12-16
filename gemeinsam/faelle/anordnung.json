@@ -1,0 +1,3726 @@
+{
+ "beschreibung": "Größe je Widget und Anordnung auf einem wählbaren Bildschirm (Referenz: linux/konfig.py, linux/bildschirm.py, linux/widgets.py; Regeln in docs/DESIGN.md, „Größe und Bildschirme“). groesse: bereich (70 bis 130 %, Schritt 5, Vorgabe 100), normieren (Eingabe der Einstellung → gespeicherte Größe; alles, was keine Zahl ist, ergibt 100) und pixel (wert × prozent / 100 auf ganze Pixel, ab .5 aufwärts). fenster: Größe eines Fensters = grundwert × groesse/100 × massstab/100, einmal auf ganze Pixel gerundet (ab .5 aufwärts). bildschirme: aus der Liste der Bildschirme des Systems (haupt = der Hauptbildschirm) je Bildschirm Nummer (Hauptbildschirm 1, die übrigen in der Reihenfolge der Liste), schluessel (Auflösung und Lage zum Hauptbildschirm, der Hauptbildschirm: leer) und lage (links, rechts, oben, unten) sowie der Bildschirm, der für den gespeicherten Schlüssel gilt (leer oder nicht da: der Hauptbildschirm, gefunden false nur bei einem Schlüssel, der fehlt). anordnung: Zeile, Spalte oder Block auf dem gewählten Bildschirm, mit seinem arbeitsbereich [x, y, Breite, Höhe] (Bildschirm ohne Leisten und Docks, in Desktop-Koordinaten, y nach unten) und seiner Skalierung: rand = Abstand zum Rand = Abstand zwischen den Widgets = 24 px × Skalierung. fenster: Breite und Höhe der Fenster (so groß, wie sie auf diesem Bildschirm gezeichnet werden); ergebnis.ecken: linke obere Ecke je Fenster auf dem Desktop; null bei „frei“; „mitte“: x = arbeitsbereich.x + (arbeitsbereich.breite − Summe) // 2 + Platz. abstecken: der Bildschirm verschwindet und kommt wieder (schritte in dieser Reihenfolge): die gespeicherte Einstellung bleibt unverändert (gespeichert_danach), und ein Bildschirm mit demselben Schlüssel ist wieder derselbe. zuordnung: zu welchem Bildschirm ein Fenster [x, y, Breite, Höhe] bei „frei“ gehört – der, auf dem sein Mittelpunkt liegt, auf keinem: der Hauptbildschirm. Erzeugt von tools/gemeinsam.py – nicht von Hand ändern.",
+ "version": 1,
+ "groesse": {"bereich": {"min": 70, "max": 130, "schritt": 5, "vorgabe": 100}, "normieren": [{"eingabe": 100, "ergebnis": 100}, {"eingabe": 70, "ergebnis": 70}, {"eingabe": 130, "ergebnis": 130}, {"eingabe": 85, "ergebnis": 85}, {"eingabe": 90, "ergebnis": 90}, {"eingabe": 87, "ergebnis": 85}, {"eingabe": 88, "ergebnis": 90}, {"eingabe": 102, "ergebnis": 100}, {"eingabe": 103, "ergebnis": 105}, {"eingabe": 69, "ergebnis": 70}, {"eingabe": 131, "ergebnis": 130}, {"eingabe": 0, "ergebnis": 70}, {"eingabe": -50, "ergebnis": 70}, {"eingabe": 1000, "ergebnis": 130}, {"eingabe": 82.4, "ergebnis": 80}, {"eingabe": 82.5, "ergebnis": 85}, {"eingabe": 82.6, "ergebnis": 85}, {"eingabe": 127.6, "ergebnis": 130}, {"eingabe": null, "ergebnis": 100}, {"eingabe": "abc", "ergebnis": 100}, {"eingabe": true, "ergebnis": 100}, {"eingabe": [], "ergebnis": 100}], "pixel": [{"prozent": 80, "wert": 0, "ergebnis": 0}, {"prozent": 80, "wert": 1, "ergebnis": 1}, {"prozent": 80, "wert": 5, "ergebnis": 4}, {"prozent": 80, "wert": 6, "ergebnis": 5}, {"prozent": 80, "wert": 9, "ergebnis": 7}, {"prozent": 80, "wert": 14, "ergebnis": 11}, {"prozent": 80, "wert": 15, "ergebnis": 12}, {"prozent": 80, "wert": 17, "ergebnis": 14}, {"prozent": 80, "wert": 24, "ergebnis": 19}, {"prozent": 80, "wert": 25, "ergebnis": 20}, {"prozent": 80, "wert": 34, "ergebnis": 27}, {"prozent": 80, "wert": 42, "ergebnis": 34}, {"prozent": 80, "wert": 320, "ergebnis": 256}, {"prozent": 80, "wert": 352, "ergebnis": 282}, {"prozent": 80, "wert": -5, "ergebnis": -4}, {"prozent": 80, "wert": -6, "ergebnis": -5}, {"prozent": 80, "wert": -15, "ergebnis": -12}, {"prozent": 100, "wert": 0, "ergebnis": 0}, {"prozent": 100, "wert": 1, "ergebnis": 1}, {"prozent": 100, "wert": 5, "ergebnis": 5}, {"prozent": 100, "wert": 6, "ergebnis": 6}, {"prozent": 100, "wert": 9, "ergebnis": 9}, {"prozent": 100, "wert": 14, "ergebnis": 14}, {"prozent": 100, "wert": 15, "ergebnis": 15}, {"prozent": 100, "wert": 17, "ergebnis": 17}, {"prozent": 100, "wert": 24, "ergebnis": 24}, {"prozent": 100, "wert": 25, "ergebnis": 25}, {"prozent": 100, "wert": 34, "ergebnis": 34}, {"prozent": 100, "wert": 42, "ergebnis": 42}, {"prozent": 100, "wert": 320, "ergebnis": 320}, {"prozent": 100, "wert": 352, "ergebnis": 352}, {"prozent": 100, "wert": -5, "ergebnis": -5}, {"prozent": 100, "wert": -6, "ergebnis": -6}, {"prozent": 100, "wert": -15, "ergebnis": -15}, {"prozent": 130, "wert": 0, "ergebnis": 0}, {"prozent": 130, "wert": 1, "ergebnis": 1}, {"prozent": 130, "wert": 5, "ergebnis": 7}, {"prozent": 130, "wert": 6, "ergebnis": 8}, {"prozent": 130, "wert": 9, "ergebnis": 12}, {"prozent": 130, "wert": 14, "ergebnis": 18}, {"prozent": 130, "wert": 15, "ergebnis": 20}, {"prozent": 130, "wert": 17, "ergebnis": 22}, {"prozent": 130, "wert": 24, "ergebnis": 31}, {"prozent": 130, "wert": 25, "ergebnis": 33}, {"prozent": 130, "wert": 34, "ergebnis": 44}, {"prozent": 130, "wert": 42, "ergebnis": 55}, {"prozent": 130, "wert": 320, "ergebnis": 416}, {"prozent": 130, "wert": 352, "ergebnis": 458}, {"prozent": 130, "wert": -5, "ergebnis": -7}, {"prozent": 130, "wert": -6, "ergebnis": -8}, {"prozent": 130, "wert": -15, "ergebnis": -20}]},
+ "fenster": [
+  {"grundwert": 352, "groesse": 130, "massstab": 150, "ergebnis": 686},
+  {"grundwert": 352, "groesse": 80, "massstab": 100, "ergebnis": 282},
+  {"grundwert": 352, "groesse": 80, "massstab": 125, "ergebnis": 352},
+  {"grundwert": 352, "groesse": 100, "massstab": 125, "ergebnis": 440},
+  {"grundwert": 320, "groesse": 100, "massstab": 125, "ergebnis": 400},
+  {"grundwert": 320, "groesse": 80, "massstab": 125, "ergebnis": 320},
+  {"grundwert": 350, "groesse": 85, "massstab": 125, "ergebnis": 372},
+  {"grundwert": 30, "groesse": 85, "massstab": 100, "ergebnis": 26},
+  {"grundwert": 10, "groesse": 85, "massstab": 100, "ergebnis": 9},
+  {"grundwert": 320, "groesse": 70, "massstab": 100, "ergebnis": 224},
+  {"grundwert": 320, "groesse": 130, "massstab": 100, "ergebnis": 416},
+  {"grundwert": 320, "groesse": 130, "massstab": 150, "ergebnis": 624},
+  {"grundwert": 0, "groesse": 100, "massstab": 100, "ergebnis": 0},
+  {"grundwert": 1, "groesse": 70, "massstab": 100, "ergebnis": 1},
+  {"grundwert": 1, "groesse": 130, "massstab": 100, "ergebnis": 1}
+ ],
+ "bildschirme": [
+  {
+   "name": "ein_bildschirm",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     }
+    ],
+    "wirksam": {
+     "nummer": 1,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "zweiter_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "2560x1440+1920+0",
+      "lage": "rechts"
+     }
+    ],
+    "wirksam": {
+     "nummer": 1,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "zweiter_rechts_gewaehlt",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "2560x1440+1920+0",
+      "lage": "rechts"
+     }
+    ],
+    "wirksam": {
+     "nummer": 2,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "zweiter_links_gewaehlt",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": -1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      -1920,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080-1920+0",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "1920x1080-1920+0",
+      "lage": "links"
+     }
+    ],
+    "wirksam": {
+     "nummer": 2,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "zweiter_oben_gewaehlt",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": -1080,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      -1080,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080+0-1080",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "1920x1080+0-1080",
+      "lage": "oben"
+     }
+    ],
+    "wirksam": {
+     "nummer": 2,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "zweiter_unten_gewaehlt",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 1080,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      1080,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080+0+1080",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "1920x1080+0+1080",
+      "lage": "unten"
+     }
+    ],
+    "wirksam": {
+     "nummer": 2,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "gleiche_monitore_unterscheidbar",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 3840,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      3840,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080+3840+0",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "1920x1080+1920+0",
+      "lage": "rechts"
+     },
+     {
+      "nummer": 3,
+      "schluessel": "1920x1080+3840+0",
+      "lage": "rechts"
+     }
+    ],
+    "wirksam": {
+     "nummer": 3,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "gespeicherter_fehlt",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     }
+    ],
+    "wirksam": {
+     "nummer": 1,
+     "gefunden": false
+    }
+   }
+  },
+  {
+   "name": "gespeicherter_fehlt_wiederkehr_mit_anderer_lage",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": -2560,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      -2560,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "2560x1440-2560+0",
+      "lage": "links"
+     }
+    ],
+    "wirksam": {
+     "nummer": 1,
+     "gefunden": false
+    }
+   }
+  },
+  {
+   "name": "hauptbildschirm_liegt_nicht_bei_null",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 1920,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 3840,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      3840,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080-1920+0",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "1920x1080-1920+0",
+      "lage": "links"
+     },
+     {
+      "nummer": 3,
+      "schluessel": "1920x1080+1920+0",
+      "lage": "rechts"
+     }
+    ],
+    "wirksam": {
+     "nummer": 2,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "hauptbildschirm_nicht_zuerst_in_der_liste",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080-1920+0",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "1920x1080-1920+0",
+      "lage": "links"
+     }
+    ],
+    "wirksam": {
+     "nummer": 2,
+     "gefunden": true
+    }
+   }
+  },
+  {
+   "name": "schluessel_des_hauptbildschirms_gilt_nicht",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080+0+0",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "2560x1440+1920+0",
+      "lage": "rechts"
+     }
+    ],
+    "wirksam": {
+     "nummer": 1,
+     "gefunden": false
+    }
+   }
+  },
+  {
+   "name": "diagonal_waagrecht_gewinnt",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 1920,
+     "y": 1080,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      1080,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080+1920+1080",
+   "ergebnis": {
+    "liste": [
+     {
+      "nummer": 1,
+      "schluessel": "",
+      "lage": ""
+     },
+     {
+      "nummer": 2,
+      "schluessel": "1920x1080+1920+1080",
+      "lage": "rechts"
+     }
+    ],
+    "wirksam": {
+     "nummer": 2,
+     "gefunden": true
+    }
+   }
+  },
+  {"name": "ohne_bildschirme", "bildschirme": [], "gespeichert": "", "ergebnis": {"liste": [], "wirksam": null}}
+ ],
+ "anordnung": [
+  {
+   "name": "hauptbildschirm_zeile_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1168,
+      56
+     ],
+     [
+      792,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "hauptbildschirm_spalte_links",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      24,
+      56
+     ],
+     [
+      24,
+      380
+     ],
+     [
+      400,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "hauptbildschirm_block_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "block",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1168,
+      56
+     ],
+     [
+      1544,
+      580
+     ]
+    ]
+   }
+  },
+  {
+   "name": "hauptbildschirm_zeile_mitte",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      408,
+      56
+     ],
+     [
+      784,
+      56
+     ],
+     [
+      1160,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "zweiter_links_gewaehlt_spalte_links",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": -1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      -1920,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080-1920+0",
+   "layout": "spalte",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      -1896,
+      24
+     ],
+     [
+      -1896,
+      348
+     ],
+     [
+      -1520,
+      24
+     ]
+    ]
+   }
+  },
+  {
+   "name": "zweiter_rechts_gewaehlt_block_mitte",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "layout": "block",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      2836,
+      24
+     ],
+     [
+      3212,
+      24
+     ],
+     [
+      2836,
+      548
+     ]
+    ]
+   }
+  },
+  {
+   "name": "zweiter_rechts_gewaehlt_zeile_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      4104,
+      24
+     ],
+     [
+      3728,
+      24
+     ],
+     [
+      3352,
+      24
+     ]
+    ]
+   }
+  },
+  {
+   "name": "zweiter_oben_gewaehlt_zeile_links",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": -1080,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      -1080,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080+0-1080",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      24,
+      -1056
+     ],
+     [
+      400,
+      -1056
+     ],
+     [
+      776,
+      -1056
+     ]
+    ]
+   }
+  },
+  {
+   "name": "zweiter_unten_gewaehlt_spalte_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 1080,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      1080,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080+0+1080",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      1104
+     ],
+     [
+      1544,
+      1428
+     ],
+     [
+      1168,
+      1104
+     ]
+    ]
+   }
+  },
+  {
+   "name": "sechs_spalte_rechts_auf_dem_hauptbildschirm",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1544,
+      380
+     ],
+     [
+      1544,
+      704
+     ],
+     [
+      1168,
+      56
+     ],
+     [
+      1168,
+      380
+     ],
+     [
+      1168,
+      704
+     ]
+    ]
+   }
+  },
+  {
+   "name": "sechs_spalte_rechts_auf_dem_hoeheren_bildschirm",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      4104,
+      24
+     ],
+     [
+      4104,
+      348
+     ],
+     [
+      4104,
+      672
+     ],
+     [
+      4104,
+      996
+     ],
+     [
+      3728,
+      24
+     ],
+     [
+      3728,
+      348
+     ]
+    ]
+   }
+  },
+  {
+   "name": "anderer_massstab_zeile_links",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 150,
+     "arbeitsbereich": [
+      1920,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "1920x1080+1920+0",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     528,
+     450
+    ],
+    [
+     528,
+     750
+    ],
+    [
+     528,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 36,
+    "ecken": [
+     [
+      1956,
+      36
+     ],
+     [
+      2520,
+      36
+     ],
+     [
+      3084,
+      36
+     ]
+    ]
+   }
+  },
+  {
+   "name": "anderer_massstab_125_spalte_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 125,
+     "arbeitsbereich": [
+      1920,
+      40,
+      2560,
+      1400
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     440,
+     375
+    ],
+    [
+     440,
+     500
+    ],
+    [
+     440,
+     250
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 30,
+    "ecken": [
+     [
+      4010,
+      70
+     ],
+     [
+      4010,
+      475
+     ],
+     [
+      4010,
+      1005
+     ]
+    ]
+   }
+  },
+  {
+   "name": "bildschirm_fehlt_zeile_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": false,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1168,
+      56
+     ],
+     [
+      792,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "leere_einstellung_mit_zwei_bildschirmen",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1168,
+      56
+     ],
+     [
+      792,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "frei_bleibt_stehen",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "2560x1440+1920+0",
+   "layout": "frei",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": null
+   }
+  },
+  {
+   "name": "ohne_widgets",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": []
+   }
+  },
+  {
+   "name": "leiste_unten_spalte_passt_genau",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1032
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     336
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      24
+     ],
+     [
+      1544,
+      348
+     ],
+     [
+      1544,
+      672
+     ]
+    ]
+   }
+  },
+  {
+   "name": "leiste_unten_spalte_eine_zu_hoch",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1032
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     337
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      24
+     ],
+     [
+      1544,
+      348
+     ],
+     [
+      1168,
+      24
+     ]
+    ]
+   }
+  },
+  {
+   "name": "leiste_unten_zeile_links",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1032
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      24,
+      24
+     ],
+     [
+      400,
+      24
+     ],
+     [
+      776,
+      24
+     ]
+    ]
+   }
+  },
+  {
+   "name": "spalte_passt_genau",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     352
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1544,
+      380
+     ],
+     [
+      1544,
+      704
+     ]
+    ]
+   }
+  },
+  {
+   "name": "spalte_eine_zu_hoch",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     353
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1544,
+      380
+     ],
+     [
+      1168,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "zeile_passt_genau",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     450,
+     300
+    ],
+    [
+     450,
+     300
+    ],
+    [
+     450,
+     300
+    ],
+    [
+     450,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1446,
+      56
+     ],
+     [
+      972,
+      56
+     ],
+     [
+      498,
+      56
+     ],
+     [
+      24,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "zeile_eine_zu_breit",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     451,
+     300
+    ],
+    [
+     451,
+     300
+    ],
+    [
+     451,
+     300
+    ],
+    [
+     451,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1445,
+      56
+     ],
+     [
+      970,
+      56
+     ],
+     [
+      495,
+      56
+     ],
+     [
+      1445,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "block_passt_genau",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "block",
+   "seite": "links",
+   "spalten": 4,
+   "fenster": [
+    [
+     450,
+     300
+    ],
+    [
+     450,
+     300
+    ],
+    [
+     450,
+     300
+    ],
+    [
+     450,
+     300
+    ],
+    [
+     450,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      24,
+      56
+     ],
+     [
+      498,
+      56
+     ],
+     [
+      972,
+      56
+     ],
+     [
+      1446,
+      56
+     ],
+     [
+      24,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "block_eine_zu_breit",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "block",
+   "seite": "links",
+   "spalten": 4,
+   "fenster": [
+    [
+     451,
+     300
+    ],
+    [
+     451,
+     300
+    ],
+    [
+     451,
+     300
+    ],
+    [
+     451,
+     300
+    ],
+    [
+     451,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      24,
+      56
+     ],
+     [
+      499,
+      56
+     ],
+     [
+      974,
+      56
+     ],
+     [
+      24,
+      380
+     ],
+     [
+      499,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "zeile_bricht_wegen_breite_um",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      32,
+      56
+     ],
+     [
+      408,
+      56
+     ],
+     [
+      784,
+      56
+     ],
+     [
+      1160,
+      56
+     ],
+     [
+      1536,
+      56
+     ],
+     [
+      32,
+      380
+     ],
+     [
+      408,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mitte_ungerade_summe",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      409,
+      56
+     ],
+     [
+      784,
+      56
+     ],
+     [
+      1159,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mitte_ungerade_breite",
+   "bildschirme": [
+    {
+     "breite": 1921,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1921,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      410,
+      56
+     ],
+     [
+      785,
+      56
+     ],
+     [
+      1160,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mitte_ungerade_breite_und_summe",
+   "bildschirme": [
+    {
+     "breite": 1921,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1921,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      785,
+      56
+     ],
+     [
+      785,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mitte_zweiter_bildschirm_ungerade",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2561,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2561,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "2561x1440+1920+0",
+   "layout": "block",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     352,
+     200
+    ],
+    [
+     351,
+     250
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      2837,
+      24
+     ],
+     [
+      3212,
+      24
+     ],
+     [
+      2837,
+      348
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_zeile_links",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      88,
+      56
+     ],
+     [
+      464,
+      56
+     ],
+     [
+      840,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_zeile_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1168,
+      56
+     ],
+     [
+      792,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_rechts_spalte_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1480,
+      56
+     ],
+     [
+      1480,
+      380
+     ],
+     [
+      1104,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_block_mitte",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "block",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      629,
+      56
+     ],
+     [
+      1004,
+      56
+     ],
+     [
+      629,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_zeile_passt_genau",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     434,
+     300
+    ],
+    [
+     434,
+     300
+    ],
+    [
+     434,
+     300
+    ],
+    [
+     434,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      88,
+      56
+     ],
+     [
+      546,
+      56
+     ],
+     [
+      1004,
+      56
+     ],
+     [
+      1462,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_zeile_eine_zu_breit",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     435,
+     300
+    ],
+    [
+     435,
+     300
+    ],
+    [
+     435,
+     300
+    ],
+    [
+     435,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      88,
+      56
+     ],
+     [
+      547,
+      56
+     ],
+     [
+      1006,
+      56
+     ],
+     [
+      88,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "massstab_125_spalte_passt_genau",
+   "bildschirme": [
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 125,
+     "arbeitsbereich": [
+      0,
+      40,
+      2560,
+      1400
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     440,
+     440
+    ],
+    [
+     440,
+     440
+    ],
+    [
+     440,
+     400
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 30,
+    "ecken": [
+     [
+      2090,
+      70
+     ],
+     [
+      2090,
+      540
+     ],
+     [
+      2090,
+      1010
+     ]
+    ]
+   }
+  },
+  {
+   "name": "massstab_125_spalte_eine_zu_hoch",
+   "bildschirme": [
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 125,
+     "arbeitsbereich": [
+      0,
+      40,
+      2560,
+      1400
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     440,
+     440
+    ],
+    [
+     440,
+     440
+    ],
+    [
+     440,
+     401
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 30,
+    "ecken": [
+     [
+      2090,
+      70
+     ],
+     [
+      2090,
+      540
+     ],
+     [
+      1620,
+      70
+     ]
+    ]
+   }
+  },
+  {
+   "name": "massstab_150_zeile_passt_genau",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 150,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     592,
+     400
+    ],
+    [
+     592,
+     400
+    ],
+    [
+     592,
+     400
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 36,
+    "ecken": [
+     [
+      36,
+      36
+     ],
+     [
+      664,
+      36
+     ],
+     [
+      1292,
+      36
+     ]
+    ]
+   }
+  },
+  {
+   "name": "massstab_150_zeile_eine_zu_breit",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 150,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     593,
+     400
+    ],
+    [
+     593,
+     400
+    ],
+    [
+     593,
+     400
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 36,
+    "ecken": [
+     [
+      36,
+      36
+     ],
+     [
+      665,
+      36
+     ],
+     [
+      36,
+      472
+     ]
+    ]
+   }
+  }
+ ],
+ "abstecken": [
+  {
+   "name": "bildschirm_2_abgesteckt_und_wieder_angesteckt",
+   "gespeichert": "2560x1440+1920+0",
+   "schritte": [
+    {
+     "bildschirme": [
+      {
+       "breite": 1920,
+       "hoehe": 1080,
+       "x": 0,
+       "y": 0,
+       "haupt": true,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        0,
+        32,
+        1920,
+        1048
+       ]
+      },
+      {
+       "breite": 2560,
+       "hoehe": 1440,
+       "x": 1920,
+       "y": 0,
+       "haupt": false,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        1920,
+        0,
+        2560,
+        1440
+       ]
+      }
+     ],
+     "ergebnis": {
+      "bildschirm": 2,
+      "gefunden": true,
+      "gespeichert_danach": "2560x1440+1920+0"
+     }
+    },
+    {
+     "bildschirme": [
+      {
+       "breite": 1920,
+       "hoehe": 1080,
+       "x": 0,
+       "y": 0,
+       "haupt": true,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        0,
+        32,
+        1920,
+        1048
+       ]
+      }
+     ],
+     "ergebnis": {
+      "bildschirm": 1,
+      "gefunden": false,
+      "gespeichert_danach": "2560x1440+1920+0"
+     }
+    },
+    {
+     "bildschirme": [
+      {
+       "breite": 1920,
+       "hoehe": 1080,
+       "x": 0,
+       "y": 0,
+       "haupt": true,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        0,
+        32,
+        1920,
+        1048
+       ]
+      },
+      {
+       "breite": 2560,
+       "hoehe": 1440,
+       "x": 1920,
+       "y": 0,
+       "haupt": false,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        1920,
+        0,
+        2560,
+        1440
+       ]
+      }
+     ],
+     "ergebnis": {
+      "bildschirm": 2,
+      "gefunden": true,
+      "gespeichert_danach": "2560x1440+1920+0"
+     }
+    }
+   ]
+  },
+  {
+   "name": "anderer_bildschirm_an_der_alten_stelle_ist_nicht_derselbe",
+   "gespeichert": "2560x1440+1920+0",
+   "schritte": [
+    {
+     "bildschirme": [
+      {
+       "breite": 1920,
+       "hoehe": 1080,
+       "x": 0,
+       "y": 0,
+       "haupt": true,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        0,
+        32,
+        1920,
+        1048
+       ]
+      },
+      {
+       "breite": 2560,
+       "hoehe": 1440,
+       "x": 1920,
+       "y": 0,
+       "haupt": false,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        1920,
+        0,
+        2560,
+        1440
+       ]
+      }
+     ],
+     "ergebnis": {
+      "bildschirm": 2,
+      "gefunden": true,
+      "gespeichert_danach": "2560x1440+1920+0"
+     }
+    },
+    {
+     "bildschirme": [
+      {
+       "breite": 1920,
+       "hoehe": 1080,
+       "x": 0,
+       "y": 0,
+       "haupt": true,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        0,
+        32,
+        1920,
+        1048
+       ]
+      },
+      {
+       "breite": 1920,
+       "hoehe": 1080,
+       "x": 1920,
+       "y": 0,
+       "haupt": false,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        1920,
+        0,
+        1920,
+        1080
+       ]
+      }
+     ],
+     "ergebnis": {
+      "bildschirm": 1,
+      "gefunden": false,
+      "gespeichert_danach": "2560x1440+1920+0"
+     }
+    },
+    {
+     "bildschirme": [
+      {
+       "breite": 1920,
+       "hoehe": 1080,
+       "x": 0,
+       "y": 0,
+       "haupt": true,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        0,
+        32,
+        1920,
+        1048
+       ]
+      },
+      {
+       "breite": 2560,
+       "hoehe": 1440,
+       "x": 1920,
+       "y": 0,
+       "haupt": false,
+       "skalierung": 100,
+       "arbeitsbereich": [
+        1920,
+        0,
+        2560,
+        1440
+       ]
+      }
+     ],
+     "ergebnis": {
+      "bildschirm": 2,
+      "gefunden": true,
+      "gespeichert_danach": "2560x1440+1920+0"
+     }
+    }
+   ]
+  }
+ ],
+ "zuordnung": [
+  {
+   "name": "auf_dem_hauptbildschirm",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "fenster": [
+    100,
+    100,
+    352,
+    300
+   ],
+   "ergebnis": {
+    "bildschirm": 1
+   }
+  },
+  {
+   "name": "auf_dem_zweiten",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "fenster": [
+    2000,
+    200,
+    352,
+    300
+   ],
+   "ergebnis": {
+    "bildschirm": 2
+   }
+  },
+  {
+   "name": "mittelpunkt_entscheidet",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "fenster": [
+    1800,
+    200,
+    352,
+    300
+   ],
+   "ergebnis": {
+    "bildschirm": 2
+   }
+  },
+  {
+   "name": "auf_keinem_bildschirm",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2560,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2560,
+      1440
+     ]
+    }
+   ],
+   "fenster": [
+    5000,
+    3000,
+    352,
+    300
+   ],
+   "ergebnis": {
+    "bildschirm": 1
+   }
+  },
+  {
+   "name": "links_neben_dem_hauptbildschirm",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      0,
+      1920,
+      1080
+     ]
+    },
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": -1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      -1920,
+      0,
+      1920,
+      1080
+     ]
+    }
+   ],
+   "fenster": [
+    -2000,
+    100,
+    352,
+    300
+   ],
+   "ergebnis": {
+    "bildschirm": 2
+   }
+  },
+  {
+   "name": "abgesteckt_war_auf_dem_zweiten",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "fenster": [
+    2000,
+    200,
+    352,
+    300
+   ],
+   "ergebnis": {
+    "bildschirm": 1
+   }
+  }
+ ]
+}

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import io
 import tempfile
+import time
 import unittest
 import zipfile
 from contextlib import redirect_stdout
@@ -21,6 +22,7 @@ import eigener_xvfb  # noqa: E402
 import instrument_pruefen  # noqa: E402
 import ios_fotos  # noqa: E402
 import lint_pruefen  # noqa: E402
+import sperrbildschirm_pruefen  # noqa: E402
 
 BERICHT = """<?xml version="1.0" encoding="UTF-8"?>
 <issues format="6">
@@ -126,6 +128,93 @@ class InstrumentTest(unittest.TestCase):
     def test_ohne_ausgabe_rot(self):
         with redirect_stdout(StringIO()):
             self.assertEqual(instrument_pruefen.main(["/gibt/es/nicht.txt"]), 2)
+
+
+class EmulatorNetzTest(unittest.TestCase):
+    """tools/ci/emulator_netz.sh mit nachgemachtem adb: das Warten auf das Netz des Emulators (Android 15 meldet „Boot completed“ zu früh)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.pfad = Path(self.tmp.name)
+        adb = self.pfad / "bin" / "adb"
+        adb.parent.mkdir()
+        # „nc“ antwortet erst beim (ERST_AB + 1). Versuch; jeder Aufruf steht im Protokoll
+        adb.write_text('#!/bin/sh\necho "$*" >> "$PROTOKOLL"\n'
+                       'case "$*" in\n'
+                       '  *"command -v nc"*) [ "$NC" = 1 ] && echo /system/bin/nc ;;\n'
+                       '  *"nc -w"*) n=$(cat "$ZAEHLER" 2>/dev/null || echo 0); echo $((n + 1)) > "$ZAEHLER"\n'
+                       '    [ "$n" -ge "$ERST_AB" ] && printf "HTTP/1.0 200 OK\\r\\n\\r\\n" ;;\n'
+                       '  *loadavg*) echo "0.5 0.4 0.3 1/200 99" ;;\n'
+                       '  *"addr show dev eth0"*) echo "15: eth0    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0" ;;\n'
+                       '  *"addr show dev wlan0"*) echo "16: wlan0    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0" ;;\n'
+                       '  *) echo "Ausgabe von: $*" ;;\n'
+                       'esac\nexit 0\n')
+        adb.chmod(0o755)
+
+    def lauf(self, *argumente, erst_ab=0, nc=1):
+        (self.pfad / "protokoll.txt").write_text("")
+        (self.pfad / "zaehler.txt").unlink(missing_ok=True)
+        env = os.environ | {"PATH": f"{self.pfad / 'bin'}{os.pathsep}{os.environ['PATH']}", "NC": str(nc), "ERST_AB": str(erst_ab),
+                            "PROTOKOLL": str(self.pfad / "protokoll.txt"), "ZAEHLER": str(self.pfad / "zaehler.txt"), "TMPDIR": str(self.pfad)}
+        r = subprocess.run(["bash", str(ROOT / "tools/ci/emulator_netz.sh"), *argumente], cwd=self.pfad, env=env, capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout + r.stderr, (self.pfad / "protokoll.txt").read_text().splitlines()
+
+    def test_sofort_erreichbar(self):
+        code, aus, adb = self.lauf("warten", "http://10.0.2.2:8765")
+        self.assertEqual(code, 0, aus)
+        self.assertIn("Emulator erreicht 10.0.2.2:8765 nach 0 s", aus)
+        self.assertTrue(any("nc -w 3 10.0.2.2 8765" in z for z in adb), adb)
+
+    def test_wartet_bis_das_netz_steht(self):
+        code, aus, adb = self.lauf("warten", "http://10.0.2.2:8765/", "30", erst_ab=2)
+        self.assertEqual(code, 0, aus)
+        self.assertEqual(sum("nc -w" in z for z in adb), 3)   # zwei Fehlversuche, dann die Antwort
+        self.assertRegex(aus, r"nach [2-9] s")
+
+    def test_nie_erreichbar_ist_rot_mit_befund(self):
+        code, aus, adb = self.lauf("warten", "http://10.0.2.2:8765", "2", erst_ab=10**6)
+        self.assertEqual(code, 1)
+        self.assertIn("nach 2 s nicht erreichbar", aus)
+        self.assertIn("Netz im Emulator", aus)
+        self.assertTrue(any(z.startswith("logcat -d") for z in adb), adb)
+
+    def test_ohne_nc_entfaellt_das_warten(self):
+        code, aus, adb = self.lauf("warten", "http://10.0.2.2:8765", nc=0)
+        self.assertEqual(code, 0, aus)
+        self.assertIn("kein nc im Emulator", aus)
+        self.assertFalse(any("nc -w" in z for z in adb), adb)
+
+    def test_mitschreiben_und_beenden(self):
+        datei = self.pfad / "bericht" / "netz.log"
+        code, aus, _ = self.lauf("start", str(datei), "http://10.0.2.2:8765")
+        self.assertEqual(code, 0, aus)
+        zeile = ""
+        for _ in range(50):   # die erste Zeile kommt gleich, die nächste nach 5 s
+            if datei.is_file() and datei.read_text():
+                zeile = datei.read_text().splitlines()[0]
+                break
+            time.sleep(0.1)
+        # erst wie das System wählt, dann je Schnittstelle von ihrer Adresse aus (auf Android 15 hat der Emulator zwei im selben Netz)
+        self.assertRegex(zeile, r"^\d\d:\d\d:\d\d ok \d+ ms Last 0.5 0.4 0.3 \| eth0 10\.0\.2\.15 ok \d+ ms \| wlan0 10\.0\.2\.16 ok \d+ ms$")
+        adb = (self.pfad / "protokoll.txt").read_text()
+        self.assertIn("nc -w 3 -s 10.0.2.16 10.0.2.2 8765", adb)
+        self.assertIn("nc -w 3 -s 10.0.2.15 10.0.2.2 8765", adb)
+        pid = int((self.pfad / "emulator_netz.pid").read_text())
+        code, aus, _ = self.lauf("stop")
+        self.assertEqual(code, 0, aus)
+        self.assertFalse((self.pfad / "emulator_netz.pid").exists())
+        for _ in range(50):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.1)
+        else:
+            self.fail("Das Mitschreiben läuft nach „stop“ noch")
+
+    def test_unbekannter_befehl(self):
+        self.assertEqual(self.lauf("quatsch")[0], 2)
 
 
 class AndroidTestsSkriptTest(unittest.TestCase):
@@ -348,6 +437,61 @@ class BilderHolenTest(unittest.TestCase):
             self.assertEqual(bilder_holen.main(["ordner"]), 2)
 
 
+class WindowsProbeTest(unittest.TestCase):
+    """Sicherheit der Windows-Probe GU-1 (SI-5, SI-8): Workflow und Skripte unter probe/ (Nachweis nach SI-12)."""
+
+    WORKFLOW = ROOT / ".github" / "workflows" / "windows-probe.yml"
+    PROBE = ROOT / "probe" / "windows-widget"
+
+    def text(self):
+        return self.WORKFLOW.read_text(encoding="utf-8")
+
+    def test_rechte_nur_lesen_und_keine_secrets(self):
+        t = self.text()
+        self.assertRegex(t, r"(?m)^permissions:\n  contents: read\n")
+        self.assertEqual(1, len(re.findall(r"(?m)^\s*permissions:", t)), "kein Job setzt eigene Rechte")
+        self.assertNotIn("secrets.", t)
+        self.assertNotIn("pull_request_target", t)
+
+    def test_aktionen_mit_sha_und_ohne_gespeicherte_anmeldung(self):
+        t = self.text()
+        verwendet = re.findall(r"uses:\s*(\S+)", t)
+        self.assertTrue(verwendet)
+        for u in verwendet:
+            self.assertRegex(u, r"@[0-9a-f]{40}$", u)
+        self.assertEqual(t.count("actions/checkout@"), t.count("persist-credentials: false"))
+
+    def test_kein_privater_schluessel_im_artefakt(self):
+        t = self.text()
+        for endung in ("*.pfx", "*.p12", "*.pvk", "*.key"):
+            self.assertIn(endung, t)
+        zert = (self.PROBE / "Skripte" / "zertifikat.ps1").read_text(encoding="utf-8")
+        self.assertNotIn("Export-PfxCertificate", zert)
+        self.assertNotIn("Export-PfxCertificate", t)
+        self.assertIn("-KeyExportPolicy NonExportable", zert)
+        self.assertIn("-Type CERT", zert)
+        self.assertEqual([], [p.name for p in self.PROBE.rglob("*") if p.suffix.lower() in (".pfx", ".p12", ".pvk", ".key", ".pem")])
+
+    def test_anbieter_nutzt_kein_netzwerk(self):
+        for datei in (self.PROBE / "Quelle").glob("*.cs"):
+            quelle = datei.read_text(encoding="utf-8")
+            for verboten in ("HttpClient", "WebRequest", "WebClient", "Socket", "http://", "ServerCertificateValidationCallback"):
+                # http:// steht nur im Schema-Namen der Adaptive Card
+                if verboten == "http://":
+                    self.assertLessEqual(set(re.findall(r"http://[\w./-]+", quelle)),
+                                         {"http://adaptivecards.io/schemas/adaptive-card.json"}, datei.name)
+                else:
+                    self.assertNotIn(verboten, quelle, datei.name)
+
+    def test_nuget_mit_festen_versionen_und_lock_datei(self):
+        csproj = (self.PROBE / "ProbeWidget.csproj").read_text(encoding="utf-8")
+        self.assertIn("<RestorePackagesWithLockFile>true", csproj)
+        for version in re.findall(r'<PackageReference [^>]*Version="([^"]*)"', csproj):
+            self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        self.assertTrue((self.PROBE / "packages.lock.json").exists())
+        self.assertIn("RestoreLockedMode=true", (self.PROBE / "Skripte" / "bauen.ps1").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -414,3 +558,103 @@ class EigenerXvfbTest(unittest.TestCase):
                                           capture_output=True, text=True, timeout=120)
                 self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
                 self.assertIn("ERGEBNIS 0 {'vorher': None, 'nachher': ':77'}", ergebnis.stdout)
+
+
+def _abzug(*knoten):
+    """Ein uiautomator-Abzug aus (Text, Beschreibung, Rahmen)."""
+    inhalt = "".join(f'<node text="{t}" content-desc="{b}" bounds="{r}" />' for t, b, r in knoten)
+    return f'<?xml version="1.0"?><hierarchy rotation="0">{inhalt}</hierarchy>'
+
+
+class SperrbildschirmPruefenTest(unittest.TestCase):
+    """tools/ci/sperrbildschirm_pruefen.py (GU-10, SB-3): wertet die Auswahl am Sperrbildschirm aus und liest die Erwartung aus
+    dem Quelltext der App."""
+    RES = ROOT / "android/app/src/main/res"
+    MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
+    ERLAUBT = ["Stundenplan", "Hausübungen", "Tests", "Nächste Stunde"]
+    GESPERRT = ["Klassenbucheinträge", "Abwesenheiten", "Mitteilungen", "Sammel", "Übersicht"]
+
+    def test_erwartung_aus_dem_quelltext(self):
+        soll = sperrbildschirm_pruefen.erwartung(self.RES, self.MANIFEST)
+        self.assertEqual(sorted(soll["erlaubt"]), sorted(self.ERLAUBT))
+        self.assertEqual(sorted(soll["gesperrt"]), sorted(self.GESPERRT))
+        klassen = {k for k, _, g in sperrbildschirm_pruefen.widgets(self.RES, self.MANIFEST) if g}
+        self.assertEqual(klassen, {"ClassregWidget", "AbsencesWidget", "MessagesWidget", "CombinedWidget", "OverviewWidget"})
+
+    def test_kategorie_als_name_oder_zahl(self):
+        with tempfile.TemporaryDirectory() as d:
+            res = Path(d) / "res"
+            (res / "values").mkdir(parents=True)
+            (res / "xml-v36").mkdir()
+            (res / "values" / "texte.xml").write_text('<resources><string name="a">A</string><string name="b">B</string>'
+                                                      '<string name="c">C</string></resources>', encoding="utf-8")
+            android = "http://schemas.android.com/apk/res/android"
+            manifest = Path(d) / "AndroidManifest.xml"
+            manifest.write_text(f'<manifest xmlns:android="{android}"><application>' + "".join(
+                f'<receiver android:name=".{n}" android:label="@string/{s}"><meta-data android:name="android.appwidget.provider" '
+                f'android:resource="@xml/{n}_info"/></receiver>' for n, s in (("W1", "a"), ("W2", "b"), ("W3", "c")))
+                + '<receiver android:name=".Ohne" android:label="@string/a"/></application></manifest>', encoding="utf-8")
+            for n, kat in (("W1", "home_screen|not_keyguard"), ("W2", "9"), ("W3", "home_screen")):
+                (res / "xml-v36" / f"{n}_info.xml").write_text(f'<appwidget-provider xmlns:android="{android}" '
+                                                              f'android:widgetCategory="{kat}"/>', encoding="utf-8")
+            self.assertEqual(sperrbildschirm_pruefen.widgets(res, manifest),
+                             [("W1", "A", True), ("W2", "B", True), ("W3", "C", False)])
+            (res / "xml-v36" / "W1_info.xml").unlink()   # ohne Datei in xml-v36 bleibt ein Widget erlaubt
+            self.assertFalse(sperrbildschirm_pruefen.widgets(res, manifest)[0][2])
+
+    def test_texte_suche_und_mitte(self):
+        abzug = _abzug(("Browse", "", "[100,200][300,400]"), ("", "Add Nächste Stunde widget", "[0,0][10,20]"),
+                       ("Browse", "", "[0,0][2,2]"))
+        self.assertEqual(sperrbildschirm_pruefen.texte(abzug), ["Browse", "Add Nächste Stunde widget", "Browse"])
+        self.assertEqual(sperrbildschirm_pruefen.suche(abzug, "Browse"), (200, 300))
+        self.assertIsNone(sperrbildschirm_pruefen.suche(abzug, "Add Nächste"))
+        self.assertEqual(sperrbildschirm_pruefen.suche(abzug, "Add Nächste", enthaelt=True), (5, 10))
+        self.assertIsNone(sperrbildschirm_pruefen.suche(abzug, "gibt es nicht"))
+
+    def _auswahl(self, zahl, labels):
+        return [_abzug(("Stundenplan", "", "[0,0][1,1]"), (f"{zahl} widgets", "", "[0,0][1,1]")),
+                _abzug(*[(n, "", "[0,0][1,1]") for n in labels])]
+
+    def test_pruefen_gruen_bei_genau_den_erlaubten(self):
+        self.assertEqual(sperrbildschirm_pruefen.pruefen(self._auswahl(4, self.ERLAUBT), self.ERLAUBT, self.GESPERRT), [])
+
+    def test_pruefen_meldet_jede_abweichung(self):
+        f = sperrbildschirm_pruefen.pruefen(self._auswahl(9, self.ERLAUBT + ["Abwesenheiten"]), self.ERLAUBT, self.GESPERRT)
+        self.assertEqual(len(f), 2, f)
+        self.assertIn("9 Widgets", f[0])
+        self.assertIn("„Abwesenheiten“", f[1])
+        f = sperrbildschirm_pruefen.pruefen(self._auswahl(3, ["Stundenplan", "Tests", "Nächste Stunde"]), self.ERLAUBT, self.GESPERRT)
+        self.assertEqual(len([x for x in f if "3 Widgets" in x or "„Hausübungen“" in x]), 2, f)
+        f = sperrbildschirm_pruefen.pruefen([_abzug(("Chrome", "", "[0,0][1,1]"))], self.ERLAUBT, self.GESPERRT)
+        self.assertIn("steht nicht in der Auswahl", f[0])
+        self.assertEqual(len(f), 5)   # die Gruppe fehlt und alle vier erlaubten Namen
+
+    def test_kommandozeile(self):
+        with tempfile.TemporaryDirectory() as d:
+            gut = Path(d) / "gut.xml"
+            gut.write_text(self._auswahl(4, self.ERLAUBT)[0], encoding="utf-8")
+            alle = Path(d) / "alle.xml"
+            alle.write_text(self._auswahl(4, self.ERLAUBT)[1], encoding="utf-8")
+
+            def lauf(*a):
+                aus = StringIO()
+                with redirect_stdout(aus):
+                    rc = sperrbildschirm_pruefen.main([str(x) for x in a])
+                return rc, aus.getvalue()
+
+            rc, aus = lauf("erwartung", self.RES, self.MANIFEST)
+            self.assertEqual(rc, 0)
+            self.assertIn("Klassenbucheinträge", aus)
+            rc, aus = lauf("pruefen", self.RES, self.MANIFEST, gut, alle)
+            self.assertEqual(rc, 0, aus)
+            self.assertIn("in Ordnung: 4 Widgets", aus)
+            rc, aus = lauf("pruefen", self.RES, self.MANIFEST, gut)   # die erlaubten Namen fehlen
+            self.assertEqual(rc, 1)
+            self.assertIn("FEHLER", aus)
+            self.assertEqual(lauf("suche", gut, "Stundenplan"), (0, "0 0\n"))
+            self.assertEqual(lauf("suche", gut, "Stunden", "--enthaelt"), (0, "0 0\n"))
+            self.assertEqual(lauf("suche", gut, "nein")[0], 1)
+            self.assertIn("4 widgets", lauf("texte", gut)[1])
+        skript = str(ROOT / "tools" / "ci" / "sperrbildschirm_pruefen.py")
+        gestartet = subprocess.run([sys.executable, skript, "erwartung", str(self.RES), str(self.MANIFEST)], capture_output=True, text=True)
+        self.assertEqual(gestartet.returncode, 0, gestartet.stderr)

@@ -2,8 +2,8 @@
 // Desktop, auf dem die Tests laufen (in der CI der Desktop des Windows-Rechners). Das echte Programm (der Test-Build mit
 // MOCK) läuft gegen den Mock-Server aus tools/mock_untis.py, in einem eigenen Ordner (Config.DirOverride); es gibt nur
 // fiktive Daten (SI-7), nichts vom Rechner des Besitzers. Mit STUNDENPLAN_BILDER landen die PNG dort (Artefakt
-// „windows-bilder“), die ganzen Bildschirme im Unterordner roh. Den Desktop fotografiert nur die CI (GITHUB_ACTIONS) und ein eigener Xvfb im Container (Mono mit /.dockerenv, Image mono-xvfb);
-// sonst, auch bei einem lokalen Mono-Lauf auf einem echten Desktop, nie. Geht das
+// „windows-bilder“), die ganzen Bildschirme im Unterordner roh. Den Desktop fotografiert nur die CI (GITHUB_ACTIONS);
+// sonst, auch bei einem lokalen Lauf auf einem echten Desktop, nie. Geht das
 // Foto nicht (kein Desktop, schwarzes Bild) oder läuft der Test woanders, zeichnet DrawToBitmap die Fenster; welcher Weg es war, steht in der Ausgabe.
 using System;
 using System.Collections.Generic;
@@ -104,13 +104,13 @@ partial class T
     }
 
     /// Ein Foto des ganzen Bildschirms, nur zum Nachsehen, wenn etwas nicht stimmt.
-    /// Den Desktop fotografieren wir nur in der CI (GITHUB_ACTIONS) oder in einem eigenen Xvfb im Container (Mono und /.dockerenv, SI-7);
-    /// Mono allein genügt nicht: ein lokaler Lauf mit STUNDENPLAN_BILDER auf einem echten Desktop würde sonst den ganzen Bildschirm fotografieren.
-    static bool DesktopErlaubt(string githubActions, bool mono, bool container) { return !string.IsNullOrEmpty(githubActions) || (mono && container); }
+    /// Den Desktop fotografieren wir nur in der CI (GITHUB_ACTIONS, SI-7): ein lokaler Lauf mit STUNDENPLAN_BILDER auf einem echten
+    /// Desktop würde sonst den ganzen Bildschirm fotografieren.
+    static bool DesktopErlaubt(string githubActions) { return !string.IsNullOrEmpty(githubActions); }
 
     static bool InDerCi()
     {
-        return DesktopErlaubt(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), Type.GetType("Mono.Runtime") != null, File.Exists("/.dockerenv"));
+        return DesktopErlaubt(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
     }
 
     static void Rohbild(string name, bool desktop)
@@ -128,13 +128,11 @@ partial class T
         catch (Exception ex) { Console.WriteLine("INFO Rohbild " + name + ": " + ex.Message); }
     }
 
-    /// Der Desktop wird nur in der CI oder in einem eigenen Xvfb im Container fotografiert, sonst zeichnet DrawToBitmap und es entsteht kein Rohbild.
+    /// Der Desktop wird nur in der CI fotografiert, sonst zeichnet DrawToBitmap und es entsteht kein Rohbild.
     static void DesktopRegeln()
     {
-        Check("Desktop-Foto: GITHUB_ACTIONS erlaubt es", DesktopErlaubt("true", false, false), "");
-        Check("Desktop-Foto: Mono im Container (eigener Xvfb) erlaubt es", DesktopErlaubt(null, true, true), "");
-        Check("Desktop-Foto: Mono allein (echter Desktop) erlaubt es nicht", !DesktopErlaubt(null, true, false) && !DesktopErlaubt("", true, false), "");
-        Check("Desktop-Foto: Container ohne Mono erlaubt es nicht", !DesktopErlaubt(null, false, true), "");
+        Check("Desktop-Foto: GITHUB_ACTIONS erlaubt es", DesktopErlaubt("true"), "");
+        Check("Desktop-Foto: ohne GITHUB_ACTIONS (echter Desktop) erlaubt es nicht", !DesktopErlaubt(null) && !DesktopErlaubt(""), "");
 
         string dir = Path.Combine(Path.GetTempPath(), "spw-roh-" + Guid.NewGuid().ToString("N"));
         string vorher = Environment.GetEnvironmentVariable("STUNDENPLAN_BILDER");
@@ -152,6 +150,13 @@ partial class T
             Environment.SetEnvironmentVariable("STUNDENPLAN_BILDER", vorher);
             try { Directory.Delete(dir, true); } catch { }
         }
+    }
+
+    /// Ob nichts im Reiter über dessen rechten Rand hinausragt.
+    static bool RechtsOk(Control seite)
+    {
+        foreach (Control c in seite.Controls) if (c.Right > seite.ClientSize.Width) return false;
+        return true;
     }
 
     static void Bildschirmfotos()
@@ -180,39 +185,52 @@ partial class T
             Check("Bildschirmfotos: das Programm hat die Kinder aus dem Mock geladen", geladen, app.AllKids().Count + " Kinder");
             Pump(500);
 
-            // ---- Einstellungsfenster, Abschnitt „Design“ und „Feste“
-            einstellungen = new SettingsForm(app.Cfg, app.States);
-            einstellungen.Show();
-            einstellungen.Activate();
-            Pump(800);
-            var labels = new List<Label>(); FindAll(einstellungen, labels);
-            Label kopf = null, ende = null;
-            foreach (Label l in labels)
+            // ---- Einstellungsfenster: je Reiter ein Bild bei 100 % und bei 150 % Skalierung des Systems (die Schrift 13,5 statt 9 pt), ohne Rollen
+            var bildschirme = new List<Bildschirm>
             {
-                if (l.Text == Texte.EinstDesign && l.Font.Bold) kopf = l;
-                if (l.Text == Texte.EinstRamadanHinweis) ende = l;
-            }
-            Check("Einstellungen: Überschrift „Design“ und Ende der „Feste“ gefunden", kopf != null && ende != null, "");
-            if (kopf != null && ende != null)
+                new Bildschirm(1366, 768, 0, 0, true, 100, new Box(0, 0, 1366, 720)),
+                new Bildschirm(2560, 1440, 1366, 0, false, 150, new Box(1366, 0, 2560, 1400))
+            };
+            string[] reiterNamen = { "zugaenge", "widgets", "anordnung", "design", "allgemein" };
+            foreach (float pt in new[] { 9f, 13.5f })
             {
-                int wohin = kopf.PointToScreen(Point.Empty).Y - einstellungen.PointToScreen(Point.Empty).Y - 8;
-                einstellungen.AutoScrollPosition = new Point(0, Math.Max(0, -einstellungen.AutoScrollPosition.Y + wohin));
+                string skala = pt > 9f ? "150" : "100";
+                float faktor = pt / 9f;
+                einstellungen = new SettingsForm(app.Cfg, app.States, bildschirme, pt);
+                einstellungen.Show();
                 einstellungen.Activate();
-                Pump(600);
-                Rohbild("einstellungen", InDerCi());
-                Point o = einstellungen.PointToScreen(Point.Empty);
-                int oben = kopf.PointToScreen(Point.Empty).Y - 8;
-                int unten = ende.PointToScreen(new Point(0, ende.Height)).Y + 8;
-                var r = new Rectangle(o.X, oben, einstellungen.ClientSize.Width, unten - oben);
-                string weg;
-                using (Bitmap bmp = Foto(r, "Einstellungen", InDerCi(), out weg, einstellungen))
+                Pump(800);
+                TabControl tabs = einstellungen.Reiter;
+                Check("Einstellungen " + skala + " %: fünf Reiter, der Dialog rollt nicht", tabs.TabCount == 5 && !einstellungen.AutoScroll && !einstellungen.HorizontalScroll.Visible && !einstellungen.VerticalScroll.Visible,
+                      tabs.TabCount + " Reiter, AutoScroll " + einstellungen.AutoScroll);
+                // Auf 1366 × 768 bleibt unten die Taskleiste (48 Punkte × Skalierung): so viel Höhe hat der Dialog höchstens
+                int hoechst = 768 - (int)Math.Round(48 * faktor);
+                Check("Einstellungen " + skala + " %: das Fenster passt auf 1366 × 768 (" + einstellungen.Width + " × " + einstellungen.Height + ", höchstens 1366 × " + hoechst + ")",
+                      einstellungen.Width <= 1366 && einstellungen.Height <= hoechst, einstellungen.Width + "x" + einstellungen.Height);
+                for (int t = 0; t < tabs.TabCount; t++)
                 {
-                    Check("Bild Einstellungen „Design“: aufgenommen (" + weg + ")", bmp.Width >= 300 && bmp.Height >= 150 && HatInhalt(bmp), bmp.Width + "x" + bmp.Height);
-                    Speichern(bmp, "", "windows-einstellung_design-standard-hell");
+                    tabs.SelectedIndex = t;
+                    Pump(400);
+                    TabPage seite = tabs.TabPages[t];
+                    int unterkante = 0;
+                    foreach (Control c in seite.Controls) unterkante = Math.Max(unterkante, c.Bottom);
+                    Check("Einstellungen " + skala + " %, Reiter " + reiterNamen[t] + ": der Inhalt passt in den Reiter (" + unterkante + " von " + seite.ClientSize.Height + ")", unterkante <= seite.ClientSize.Height, "");
+                    Check("Einstellungen " + skala + " %, Reiter " + reiterNamen[t] + ": nichts ragt zur Seite hinaus", seite.Controls.Count > 0 && RechtsOk(seite), "");
+                    einstellungen.Activate();
+                    Rohbild("einstellungen_" + reiterNamen[t] + "_" + skala, InDerCi());
+                    Point o = einstellungen.PointToScreen(Point.Empty);
+                    var r = new Rectangle(o.X, o.Y, einstellungen.ClientSize.Width, einstellungen.ClientSize.Height);
+                    string weg;
+                    using (Bitmap bmp = Foto(r, "Einstellungen " + reiterNamen[t], InDerCi(), out weg, einstellungen))
+                    {
+                        Check("Bild Einstellungen " + skala + " %, Reiter " + reiterNamen[t] + ": aufgenommen (" + weg + ")", bmp.Width >= 300 && bmp.Height >= 150 && HatInhalt(bmp), bmp.Width + "x" + bmp.Height);
+                        // Bei 100 % gelten die Namen wie bisher (windows-einstellung_design-standard-hell steht auf der Website), bei 150 % mit Zusatz
+                        Speichern(bmp, "", "windows-einstellung_" + reiterNamen[t] + (skala == "150" ? "_150" : "") + "-standard-hell");
+                    }
                 }
+                einstellungen.Close(); einstellungen.Dispose(); einstellungen = null;
+                Pump(300);
             }
-            einstellungen.Close(); einstellungen.Dispose(); einstellungen = null;
-            Pump(300);
 
             // ---- Menü eines Widgets mit geöffnetem „Widget hinzufügen“
             WidgetForm widget = null;
@@ -221,7 +239,7 @@ partial class T
             if (widget != null)
             {
                 ContextMenuStrip menue = widget.ContextMenuStrip;
-                var unterlage = new Unterlage(new Rectangle(schirm.Left + 40, schirm.Top + 40, 560, 360));
+                var unterlage = new Unterlage(new Rectangle(schirm.Left + 40, schirm.Top + 40, 560, 480));   // hoch genug für das Menü mit Größe (GU-8)
                 unterlage.Show();
                 Pump(300);
                 menue.Show(new Point(schirm.Left + 60, schirm.Top + 60));

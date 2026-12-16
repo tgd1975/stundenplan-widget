@@ -61,6 +61,9 @@ Das Widget zeigt die Nachrichten des Tages und die Mitteilungen der Schule.
 
     Das Widget zeigt höchstens zwölf Einträge.
 
+    Im Widget-Board (Win+W) gibt es **mittel** und **groß**, kein klein. Am Sperrbildschirm
+    stehen Mitteilungen nie.
+
 === "Linux"
 
     Das Widget zeigt höchstens zwölf Einträge. Hat es eine feste Höhe, steht unten zum Beispiel

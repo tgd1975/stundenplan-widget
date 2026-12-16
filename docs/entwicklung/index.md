@@ -11,9 +11,9 @@ ios/            iPhone-App mit Widgets (Swift, SwiftUI/WidgetKit, ab iOS 17)
   App/ Widgets/ Shared/   App, Widget-Erweiterung, gemeinsamer Speicher und Darstellung
   project.yml   Xcode-Projekt (XcodeGen)
 mac/            Mac-App (Swift, AppKit/SwiftUI, ab macOS 13) – baut die Quellen aus ios/Core mit
-windows/        Windows-Widget (C# 5 / WinForms, .NET Framework 4.x)
-  src/          Quellcode – build.cmd kompiliert mit dem in Windows enthaltenen csc.exe
-  tests/        Tests (mono oder csc)
+windows/        Windows-Widget (C# / WinForms, .NET 8; Projektdateien `*.csproj`, `dotnet build`)
+  src/          Quellcode (App; `kern/` baut davon nur den Kern ohne Oberfläche)
+  tests/        Tests (`dotnet test`, MSTest um die Prüfungen `Check(…)`)
 linux/          Conky-Widgets (Python ≥ 3.10, nur Standardbibliothek)
   untis.py      Datenkern – Referenzimplementierung
   feste.py      Jahreszeiten, Feste, Geburtstage – Referenzimplementierung
@@ -39,8 +39,9 @@ konzepte/       Konzepte: offen/ in Arbeit, erledigt/ umgesetzt oder verworfen (
    Referenz; Android (Kotlin), iPhone (Swift, vom Mac mitbenutzt) und Windows (C#) setzen dieselben Regeln um. Wer Logik ändert,
    ändert sie auf allen Plattformen und in den Tests. Die Regeln stehen in
    [Regeln und Datenmodell](../DESIGN.md).
-2. **Keine Abhängigkeiten zur Laufzeit.** Windows: nur .NET-Framework-Bordmittel, kompilierbar mit
-   dem eingebauten C#-5-Compiler. Android: nur Framework-APIs (kein AndroidX). iPhone und Mac: nur Apple-Frameworks (keine Swift-Pakete). Linux: nur die
+2. **Keine Abhängigkeiten zur Laufzeit.** Windows: nur .NET 8 mit WinForms (die ZIP bringt die Laufzeit mit) und ein
+   Paket von Microsoft für DPAPI, mit fester Version und Lock-Datei; nur im MSIX für das Widget-Board zusätzlich das Windows App SDK
+   (Microsoft, fest versioniert, eigene Lock-Datei, mit eigener Laufzeit im Paket – die ZIP enthält es nicht). Android: nur Framework-APIs (kein AndroidX). iPhone und Mac: nur Apple-Frameworks (keine Swift-Pakete). Linux: nur die
    Python-Standardbibliothek. Das hält Installation und Prüfung einfach.
 3. **Eine Sitzung pro Konto, sparsam abrufen.** Die Widgets melden sich an, holen alles seriell
    und melden sich ab. Ob WebUntis mehrere API-Sitzungen eines Kontos gleichzeitig zulässt, ist
@@ -72,6 +73,7 @@ konzepte/       Konzepte: offen/ in Arbeit, erledigt/ umgesetzt oder verworfen (
 - [Website](website.md) – Aufbau, Schreibweise und Bilder der Anleitung
 - [Bauen und Testen](bauen.md)
 - [Branches, CI und Releases](releases.md) – Pull Requests, Commit-Format, Versionen
+- [Microsoft Store](store.md) – erste Einreichung von Hand, Zugangsdaten für den Upload im Release-Lauf
 - [Feste](../feste/README.md) – Regeln für alle Feste, je Fest ein Konzept zur Durchsicht
 - [Konzepte](../../konzepte/README.md) – offene und erledigte Konzepte, ihre Kürzel und ihr Lebenslauf
 - [Mitmachen](mitmachen.md)

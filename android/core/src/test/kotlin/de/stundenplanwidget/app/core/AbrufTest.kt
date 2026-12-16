@@ -319,6 +319,59 @@ class AbrufTest {
         assertEquals(emptyList<OverviewItem>(), Rules.overview(kinder, emptyList(), java.time.LocalDateTime.of(2026, 12, 7, 8, 0)))
     }
 
+    // ------------------------------------------------------------------ Kinderliste und Klasse (GU-11)
+
+    /** Schülerkonto: das Menü sagt ab (403), app/data kennt keine Schüler – das Kind ist das Konto selbst, mit dem Namen aus app/data. */
+    @Test fun schuelerkontoOhneMenuNimmtDenNamenAusDerApp() {
+        config("fehler=${rest}timetable/menu:403")
+        val acc = abruf("max")
+        assertEquals(listOf(1234), acc.children.map { it.child.id })
+        assertEquals(listOf("Max Muster"), acc.children.map { it.child.name })
+        assertEquals("", acc.error)
+    }
+
+    /** Beide Wege sagen ab: das Kind heißt wie der Benutzer – nie leer, nie ein Fehler des Zugangs. */
+    @Test fun schuelerkontoOhneMenuUndAppHeisstWieDerBenutzer() {
+        config("fehler=${rest}timetable/menu:403,${rest}app/data:403")
+        val acc = abruf("max")
+        assertEquals(listOf(1234 to "max"), acc.children.map { it.child.id to it.child.name })
+        assertEquals("", acc.error)
+    }
+
+    /** Das Menü liefert Text statt Objekt: der nächste Weg gilt, die Liste bleibt nicht leer. */
+    @Test fun kinderlisteMitTextStattObjektFaelltAufDieNaechsteQuelleZurueck() {
+        config("fehler=${rest}timetable/menu:kaputt,${rest}app/data:kaputt")
+        val acc = abruf("max")
+        assertEquals(listOf("max"), acc.children.map { it.child.name })
+    }
+
+    /** Der Stundenplan eines Kindes ist gesperrt (-8509): mit eingetragener Klasse kommt der Plan der Klasse. */
+    @Test fun gesperrterStundenplanNimmtDenPlanDerEingetragenenKlasse() {
+        config("heute=20261207&fehler=getTimetable:rpc-8509:1")
+        val n = log().size
+        val acc = Untis.fetchAccount(mock, school, "max", "geheim", className = "8b", today = heute)
+        verlauf = log().drop(n)
+        assertEquals("", acc.children[0].errors["timetable"].orEmpty())
+        assertTrue(acc.children[0].lessons.isNotEmpty())
+        assertEquals(1, methoden("getKlassen").size)   // die Klasse wurde gesucht
+        // ohne Klasse bleibt der Fehler beim Bereich
+        config("fehler=getTimetable:rpc-8509:1")
+        val ohne = abruf("max")
+        assertEquals("Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen.", ohne.children[0].errors["timetable"])
+    }
+
+    /** Nachrichten ohne vorherige Liste: bei einem Verbindungsfehler bleibt nichts stehen (nichts von gestern erfinden). */
+    @Test fun mitteilungenOhneVorherigeListe() {
+        config("fehler=${rest}messages:abbruch")
+        val s = Session(mock, school)
+        s.login("max", "geheim")
+        try {
+            val r = s.messages(heute)
+            assertEquals(listOf("news"), r.messages.map { it.kind }.distinct())
+            assertTrue(r.error!!.connection)
+        } finally { s.logout() }
+    }
+
     // ------------------------------------------------------------------ Rückfälle
 
     @Test fun hausuebungenRueckfallBei400403404405() {

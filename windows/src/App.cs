@@ -23,11 +23,21 @@ namespace StundenplanWidget
         readonly Control invoker;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         readonly System.Windows.Forms.Timer changeTimer = new System.Windows.Forms.Timer();   // „Nächste Stunde“: genau zum Stundenwechsel neu zeichnen
+        readonly System.Windows.Forms.Timer screenTimer = new System.Windows.Forms.Timer();   // Bildschirme geändert: gesammelt nach einer kurzen Pause neu anordnen
+        /// Woher die Bildschirme kommen: das System; die Tests setzen eine feste Liste (ein zweiter Bildschirm links, rechts, mit anderem Maßstab …).
+        public Func<List<Bildschirm>> BildschirmQuelle = Monitore.Lese;
         NotifyIcon tray;
         ContextMenuStrip trayMenu;
-        bool pendingForce, resumed, settingsOpen, aboutOpen, exiting, arranging;
+        bool pendingForce, resumed, settingsOpen, aboutOpen, exiting, arranging, desktopShown;
+        DateTime lastWork = DateTime.Now;
+        /// Die Karten im Widget-Board (GU-4); null, wenn das Programm kein Widget-Anbieter ist (ZIP ohne Paket, Tests).
+        public KartenDienst Karten;
+        /// Ohne Fenster am Schreibtisch beendet sich das Programm, wenn so lange keine Karte im Board ist.
+        public static readonly TimeSpan IdleExit = TimeSpan.FromMinutes(10);
 
-        public WidgetApp()
+        /// desktop = false: vom Widget-Board gestartet (COM), ohne Fenster und Symbol am Schreibtisch. Es lädt trotzdem selbst
+        /// (Grundsatz 2 in konzepte/erledigt/gesamt.md); die Fenster kommen, wenn der Nutzer das Programm startet (ShowDesktop).
+        public WidgetApp(bool desktop = true)
         {
             invoker = new Control();
             invoker.CreateControl();
@@ -42,6 +52,35 @@ namespace StundenplanWidget
             Board = new Board(loaded);
             foreach (var a in Cfg.Accounts) States[a.Id] = Cache.Load(a);
 
+            if (desktop) CreateDesktop();
+
+            timer.Interval = 15000;
+            timer.Tick += delegate { Tick(); };
+            timer.Start();
+            changeTimer.Tick += delegate { changeTimer.Stop(); RepaintAll(); };
+            screenTimer.Interval = 800;
+            screenTimer.Tick += delegate { screenTimer.Stop(); ScreensChanged(); };
+            ArmChangeTimer();
+            try
+            {
+                SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+                SystemEvents.PowerModeChanged += OnPowerModeChanged;
+                SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+                NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
+            }
+            catch { }
+            invoker.BeginInvoke((MethodInvoker)delegate
+            {
+                if (!Cfg.IsComplete) { if (desktopShown) OpenSettings(); }   // vom Board gestartet: die Karte sagt „Zugang einrichten“
+                else RefreshNow(false);
+            });
+        }
+
+        // ------------------------------------------------------------ Schreibtisch
+        /// Symbol im Infobereich und die Fenster der Widgets (beim ersten Start ein Stundenplan).
+        void CreateDesktop()
+        {
+            desktopShown = true;
             trayMenu = new ContextMenuStrip();
             trayMenu.Items.Add("…");
             trayMenu.Opening += delegate (object s, System.ComponentModel.CancelEventArgs e)
@@ -68,24 +107,25 @@ namespace StundenplanWidget
             }
             foreach (var w in Cfg.Widgets) OpenForm(w).Show();
             ArrangeAll();
+            Program.DesktopOffen();
+        }
 
-            timer.Interval = 15000;
-            timer.Tick += delegate { Tick(); };
-            timer.Start();
-            changeTimer.Tick += delegate { changeTimer.Stop(); RepaintAll(); };
-            ArmChangeTimer();
-            try
-            {
-                SystemEvents.PowerModeChanged += OnPowerModeChanged;
-                SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-                NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
-            }
-            catch { }
-            invoker.BeginInvoke((MethodInvoker)delegate
-            {
-                if (!Cfg.IsComplete) OpenSettings();
-                else RefreshNow(false);
-            });
+        /// Der Nutzer startet das Programm, während es für das Board läuft: die Fenster am Schreibtisch kommen dazu; sind sie schon da, kommen sie nach vorn.
+        public void ShowDesktop()
+        {
+            if (exiting) return;
+            if (desktopShown) { BringAllToView(); return; }
+            CreateDesktop();
+            if (!Cfg.IsComplete) OpenSettings();
+        }
+
+        public bool DesktopShown { get { return desktopShown; } }
+
+        /// Für andere Threads (das Board ruft den Anbieter auf einem eigenen Thread): auf dem Thread der App ausführen.
+        public void Post(Action action)
+        {
+            if (exiting) return;
+            try { invoker.BeginInvoke((MethodInvoker)delegate { if (!exiting) action(); }); } catch (InvalidOperationException) { }
         }
 
         // ------------------------------------------------------------ Kinder
@@ -116,22 +156,70 @@ namespace StundenplanWidget
 
         static Box ToBox(Rectangle r) { return new Box(r.X, r.Y, r.Width, r.Height); }
 
-        float Scale()
+        // ------------------------------------------------------------ Bildschirme (GU-8)
+        /// Die Bildschirme jetzt (Lage, Arbeitsbereich, Maßstab); nie leer: ohne Angabe des Systems ein einziger Bildschirm von 1920 × 1080.
+        public List<Bildschirm> Bildschirmliste()
         {
-            using (var g = invoker.CreateGraphics()) return g.DpiX / 96f;
+            List<Bildschirm> list = null;
+            try { list = BildschirmQuelle(); } catch (Exception ex) { Program.Log(ex); }
+            if (list == null || list.Count == 0)
+            {
+                list = new List<Bildschirm>();
+                list.Add(new Bildschirm(1920, 1080, 0, 0, true, Groesse.Standard, new Box(0, 0, 1920, 1080)));
+            }
+            return list;
         }
 
-        /// Arbeitsbereich des Hauptbildschirms und Abstände (Rand, Abstand zwischen Widgets) in Pixeln dieses Bildschirms.
-        void Metrics(out Box area, out int gap, out int edge)
+        /// Der Bildschirm der Anordnung: der gewählte (Cfg.Screen), fehlt er, der Hauptbildschirm. found: ob der gewählte da ist.
+        public Bildschirm ChosenMonitor(List<Bildschirm> mons, out bool found)
         {
-            float scale = Scale();
-            area = ToBox(Screen.PrimaryScreen.WorkingArea);
-            gap = (int)(Arranger.Gap * scale);
-            edge = (int)(Arranger.Edge * scale);
+            return mons[Bildschirme.Choose(mons, Cfg.Screen, out found)];
         }
 
-        /// Neues Widget: bei „frei“ auf den ersten freien Platz (mit seiner echten Höhe), sonst ans Ende der
-        /// Reihenfolge – dann ordnet die Anordnung es ein.
+        /// Wo neue Widgets entstehen: auf dem gewählten Bildschirm.
+        public Bildschirm TargetMonitor()
+        {
+            bool found;
+            return ChosenMonitor(Bildschirmliste(), out found);
+        }
+
+        public Bildschirm MainMonitor()
+        {
+            var mons = Bildschirmliste();
+            return mons[Bildschirme.MainIndex(mons)];
+        }
+
+        /// Der Maßstab des Bildschirms, zu dem ein Fenster gehört (Mittelpunkt, sonst Hauptbildschirm).
+        public int ScaleAt(Box window)
+        {
+            var mons = Bildschirmliste();
+            return mons[Bildschirme.OfWindow(mons, window)].Scale;
+        }
+
+        /// Liegt der Mittelpunkt des Fensters auf einem Bildschirm?
+        public bool OnAnyScreen(Box window)
+        {
+            return Bildschirme.Containing(Bildschirmliste(), window) >= 0;
+        }
+
+        /// Die Bildschirme haben sich geändert (Monitor ab- oder angesteckt, andere Auflösung, anderer Maßstab): Fenster auf Bildschirmen, die es
+        /// nicht mehr gibt, kommen auf den Hauptbildschirm, Fenster mit neuem Maßstab bekommen ihre neue Größe, und die Anordnung (nicht „frei“) läuft neu.
+        /// Die Einstellung „Bildschirm“ bleibt unberührt: kommt der Bildschirm wieder, kehren die Widgets zurück.
+        public void ScreensChanged()
+        {
+            if (exiting) return;
+            foreach (var f in forms.ToArray()) f.ApplyConfig();
+            ArrangeAll();
+        }
+
+        void OnDisplaySettingsChanged(object s, EventArgs e)
+        {
+            // kommt in einer Folge von Ereignissen und auf einem anderen Thread: der Zeitgeber läuft auf dem der App
+            try { invoker.BeginInvoke((MethodInvoker)delegate { screenTimer.Stop(); screenTimer.Start(); }); } catch (InvalidOperationException) { }
+        }
+
+        /// Neues Widget: es entsteht auf dem gewählten Bildschirm; bei „frei“ auf dem ersten freien Platz dort (mit seiner echten Höhe), sonst
+        /// ans Ende der Reihenfolge – dann ordnet die Anordnung es ein.
         public void AddWidget(string kind)
         {
             var w = NewWidgetDef(kind);
@@ -139,20 +227,24 @@ namespace StundenplanWidget
             var f = OpenForm(w);
             if (Cfg.Layout == "frei")
             {
-                Box area; int gap, edge;
-                Metrics(out area, out gap, out edge);
+                var mons = Bildschirmliste();
+                bool found;
+                int at = Bildschirme.Choose(mons, Cfg.Screen, out found);
+                var m = mons[at];
+                int edge = Groesse.Scaled(Arranger.Edge, m.Scale);
                 var taken = new List<Box>();
-                foreach (var o in forms) if (o != f) taken.Add(ToBox(o.Bounds));
-                Box spot = Arranger.FreeSpot(area, edge, gap, (int)(20 * Scale()), ToBox(f.Bounds), taken);
-                f.MoveTo(new Point(spot.X, spot.Y));
+                foreach (var o in forms) if (o != f && Bildschirme.OfWindow(mons, ToBox(o.Bounds)) == at) taken.Add(ToBox(o.Bounds));
+                Box spot = Arranger.FreeSpot(m.WorkArea, edge, edge, Groesse.Scaled(20, m.Scale), ToBox(f.Bounds), taken);
+                f.MoveTo(new Point(spot.X, spot.Y), m.Scale);
             }
             f.Show();
             if (Cfg.Layout != "frei") ArrangeAll();
             SaveConfig();
         }
 
-        /// Alle Widgets nach der gewählten Anordnung setzen (Zeile, Spalte, Block in der Reihenfolge der Liste).
-        /// Bei „frei“ bleibt jedes, wo es ist. Wird ein Widget höher oder niedriger, ordnet sich der Rest neu.
+        /// Alle Widgets nach der gewählten Anordnung setzen (Zeile, Spalte, Block in der Reihenfolge der Liste) – auf dem gewählten Bildschirm,
+        /// mit dessen Arbeitsbereich und Maßstab; Rand und Abstand sind 24 px mal dieser Maßstab. Bei „frei“ bleibt jedes, wo es ist. Wird ein
+        /// Widget höher oder niedriger, ordnet sich der Rest neu.
         public void ArrangeAll()
         {
             if (Cfg.Layout == "frei" || arranging || exiting) return;
@@ -160,11 +252,13 @@ namespace StundenplanWidget
             var order = new List<WidgetForm>();
             foreach (var w in Cfg.Widgets)
                 foreach (var f in forms) if (f.Def == w) { order.Add(f); break; }
+            var mons = Bildschirmliste();
+            bool found;
+            var m = ChosenMonitor(mons, out found);
+            int edge = Groesse.Scaled(Arranger.Edge, m.Scale);
             var sizes = new List<Box>();
-            foreach (var f in order) sizes.Add(ToBox(f.Bounds));
-            Box area; int gap, edge;
-            Metrics(out area, out gap, out edge);
-            var pos = Arranger.Arrange(Cfg.Layout, Cfg.LayoutSide, Cfg.LayoutColumns, sizes, area, gap, edge);
+            foreach (var f in order) { Size z = f.SizeAt(m.Scale); sizes.Add(new Box(z.Width, z.Height)); }   // so groß, wie sie auf diesem Bildschirm gezeichnet werden
+            var pos = Arranger.Arrange(Cfg.Layout, Cfg.LayoutSide, Cfg.LayoutColumns, sizes, m.WorkArea, edge, edge);
             if (pos == null) return;
             arranging = true;
             try
@@ -173,8 +267,8 @@ namespace StundenplanWidget
                 for (int i = 0; i < order.Count; i++)
                 {
                     var p = new Point(pos[i].X, pos[i].Y);
-                    if (order[i].Def.X == p.X && order[i].Def.Y == p.Y && order[i].Location == p) continue;
-                    order[i].MoveTo(p);
+                    if (order[i].Def.X == p.X && order[i].Def.Y == p.Y && order[i].Location == p && order[i].ScalePercent == m.Scale && order[i].DrawnSize == order[i].Def.Scale) continue;
+                    order[i].MoveTo(p, m.Scale);
                     changed = true;
                 }
                 if (changed) SaveConfig();
@@ -212,16 +306,26 @@ namespace StundenplanWidget
             foreach (var f in forms.ToArray()) f.Reflow();
             ArrangeAll();
             ArmChangeTimer();
+            UpdateCards();
+        }
+
+        /// Die Karten im Board nachführen (nur die, deren Inhalt sich geändert hat).
+        void UpdateCards()
+        {
+            if (Karten == null) return;
+            try { Karten.Aktualisiere(); }
+            catch (Exception ex) { Program.Log(ex); }
         }
 
         /// „Nächste Stunde“ wechselt ohne Abruf, nur mit der Uhr: ein Wecker auf den nächsten Wechsel (Views.NextChange, ab der vollen
         /// Minute) über alle Kinder, damit das Widget nicht erst beim nächsten Takt (alle 15 Sekunden) umspringt. Ohne ein solches Widget aus.
-        void ArmChangeTimer()
+        public void ArmChangeTimer()
         {
             changeTimer.Stop();
             if (exiting) return;
             bool any = false;
             foreach (var w in Cfg.Widgets) if (w.Kind == "next") any = true;
+            if (Karten != null && Karten.HatArt("next")) any = true;
             if (!any) return;
             DateTime now = DateTime.Now, soon = DateTime.MaxValue;
             foreach (var k in AllKids())
@@ -289,8 +393,10 @@ namespace StundenplanWidget
             exiting = true;
             timer.Stop();
             changeTimer.Stop();
+            screenTimer.Stop();
             try
             {
+                SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
                 SystemEvents.PowerModeChanged -= OnPowerModeChanged;
                 SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
                 NetworkChange.NetworkAvailabilityChanged -= OnNetworkChanged;
@@ -310,7 +416,7 @@ namespace StundenplanWidget
             try
             {
                 var at = Cfg.Clone();
-                using (var f = new SettingsForm(Cfg, States))
+                using (var f = new SettingsForm(Cfg, States, Bildschirmliste()))
                 {
                     if (f.ShowDialog() != DialogResult.OK) return;
                     f.Result.KeepLayoutIfUnchanged(at, Cfg);
@@ -332,11 +438,11 @@ namespace StundenplanWidget
         {
             var old = Cfg;
             var refresh = new List<string>();
-            // Die Fenster (und ihre Positionen) bleiben die alten; aus dem Dialog kommen Reihenfolge und Höhe.
+            // Die Fenster (und ihre Positionen) bleiben die alten; aus dem Dialog kommen Reihenfolge, Höhe und Größe.
             var ordered = new List<WidgetDef>();
             foreach (var edited in result.Widgets)
                 foreach (var o in old.Widgets)
-                    if (o.Id == edited.Id) { o.Height = edited.Height; ordered.Add(o); break; }
+                    if (o.Id == edited.Id) { o.Height = edited.Height; o.Scale = edited.Scale; ordered.Add(o); break; }
             foreach (var o in old.Widgets) if (!ordered.Contains(o)) ordered.Add(o);
             result.Widgets = ordered;
             foreach (var a in result.Accounts)
@@ -391,6 +497,9 @@ namespace StundenplanWidget
         {
             RefreshNow(false);
             RepaintAll();
+            if (Karten != null && Karten.Anzahl > 0) lastWork = DateTime.Now;
+            // Vom Board gestartet, ohne Fenster am Schreibtisch und ohne Karte: nichts mehr zu tun (wie der Anbieter der Probe)
+            if (!desktopShown && Karten != null && DateTime.Now - lastWork > IdleExit) Exit();
         }
 
         // ------------------------------------------------------------ Laden

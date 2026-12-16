@@ -1,0 +1,16 @@
+{
+  "_hinweis": "Paketidentität an einer einzigen Stelle (GU-5). Profil test: Testpaket der CI, selbst signiert. Profil store: Werte aus Partner Center (docs/entwicklung/store.md, Teil 1); ein Wert PLATZHALTER macht manifest.py und den Release-Lauf auf das Store-Paket aufmerksam. Nichts davon ist geheim: es steht in jedem ausgelieferten Paket.",
+  "test": {
+    "name": "StundenplanWidget.Testpaket",
+    "publisher": "CN=Stundenplan Widget Testpaket",
+    "herausgeber": "Stundenplan Widget Testpaket",
+    "anzeigename": "Stundenplan"
+  },
+  "store": {
+    "name": "PLATZHALTER",
+    "publisher": "PLATZHALTER",
+    "herausgeber": "PLATZHALTER",
+    "anzeigename": "Stundenplan-Widget",
+    "produkt_id": "PLATZHALTER"
+  }
+}

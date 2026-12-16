@@ -81,6 +81,8 @@ namespace StundenplanWidget
         public string Left = "", Symbol = "", Title = "", Right = "", Detail = "";
         public Tone LeftTone = Tone.Muted, SymbolTone = Tone.Muted, TitleTone = Tone.Ink, RightTone = Tone.Muted, DetailTone = Tone.Muted;
         public bool Faded;   // erledigt: alles zurückgenommen
+        /// Drei Zeilen untereinander statt einer: links (der Tag), Titel (das Fach, ungekürzt), Detail (die Art, wenn Platz ist). Tests in der kleinen Karte.
+        public bool Stacked;
     }
 
     /// Eine Stunde im Stundenplan. Compact (Einstellung „Kompakt – eine Zeile je Stunde“): eine einzige Zeile, Start trägt
@@ -99,7 +101,9 @@ namespace StundenplanWidget
     public class NextLine
     {
         public string Label = "", Subject = "", Teacher = "", Room = "", When = "", Change = "";
-        public bool IsNow, Strike;
+        /// Zeit in Kürze für die kleine Karte (wie `whenShort` am iPhone): bei „Jetzt“ „bis 10:35“, sonst wie When.
+        public string WhenShort = "";
+        public bool IsNow, Strike, IsPause;
         public Tone Bar = Tone.None, LabelTone = Tone.Muted, SubjectTone = Tone.Ink, RoomTone = Tone.Muted, ChangeTone = Tone.Change;
     }
 
@@ -115,6 +119,7 @@ namespace StundenplanWidget
         public int Focus = -1;            // Stundenplan von heute: Index der Stunde, die bei knappem Platz oben stehen soll (Timetable.LessonFocus)
         public int Total;                 // Zahl der Einträge vor dem Kürzen (Sammelwidget als Liste)
         public int More;                  // so viele weitere fielen weg: „+ N weitere“ (Sammelwidget als Liste)
+        public string Footer = "";        // Zeile unter der Liste, die nie wegfällt (kleine Karte: „2 diese Woche“, „1 bis Freitag“)
         public string Empty = "";         // Hinweis, wenn nichts da ist ("" = keiner)
         public Tone EmptyTone = Tone.Muted;
         public string Error = "";         // Fehlerzeile unter dem Hinweis bzw. der Liste des Abschnitts (TD-54)
@@ -136,6 +141,7 @@ namespace StundenplanWidget
         public List<Block> Blocks = new List<Block>();
         public List<string> Errors = new List<string>();   // Fehler der Zugänge (höchstens zwei)
         public string Status = "";
+        public bool StatusOld;           // der Stand ist von gestern oder älter (die kleine Karte zeigt ihn nur dann)
     }
 
     /// Rechnet aus Daten, Einstellungen und Zeit, was ein Widget zeigt (wie Present.kt und Present.swift).
@@ -221,14 +227,14 @@ namespace StundenplanWidget
 
             // ---- Inhalt
             if (!cfg.IsComplete)
-                s.Blocks.Add(Note(Texte.LeerNichtEingerichtet + " " + Texte.HinweisNichtEingerichtet, Tone.Muted));
+                s.Blocks.Add(Note(def.Karte.Length > 0 ? Texte.KarteNichtEingerichtet : Texte.LeerNichtEingerichtet + " " + Texte.HinweisNichtEingerichtet, Tone.Muted));
             else if (overview) s.Blocks.Add(OverviewBlock(board, def, kids, now));
             else if (messages) s.Blocks.Add(MessagesBlock(board, def, kids, today));
             else if (kid == null)
             {
                 bool anyData = false;
                 foreach (var a in cfg.Accounts) if (board.State(a).HasData) anyData = true;
-                s.Blocks.Add(Note(def.ChildKey.Length > 0 && anyData ? Texte.LeerKeinKind + " " + Texte.HinweisKind : Texte.LeerKeineDaten, Tone.Muted));
+                s.Blocks.Add(Note(def.ChildKey.Length > 0 && anyData ? KeinKind(def) : Texte.LeerKeineDaten, Tone.Muted));
             }
             else if (s.ListMode) ListBlocks(s, board, def, kid, now, today);
             else s.Blocks.Add(SectionBlock(board, def, section, kid, view, now, today, 12));
@@ -247,8 +253,16 @@ namespace StundenplanWidget
                 if (st.Error.Length == 0 || s.Errors.Count >= 2) continue;
                 s.Errors.Add(cfg.Accounts.Count > 1 ? Texte.FehlerKontoZeile(a.User, st.Error) : Texte.FehlerZeile(st.Error));
             }
-            s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? "" : Views.StandText(oldest, now);   // „Stand gestern 16:30“ in allen Widgets
+            bool old = false;
+            s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? "" : Views.StandText(oldest, now, out old);   // „Stand gestern 16:30“ in allen Widgets
+            s.StatusOld = old;
             return s;
+        }
+
+        /// „Kein passendes Kind gefunden.“, im Fenster mit dem Hinweis auf das Menü; auf der Karte im Board gibt es kein Menü mit Rechtsklick.
+        static string KeinKind(WidgetDef def)
+        {
+            return def.Karte.Length > 0 ? Texte.LeerKeinKind : Texte.LeerKeinKind + " " + Texte.HinweisKind;
         }
 
         static Block Note(string text, Tone tone)
@@ -270,8 +284,14 @@ namespace StundenplanWidget
             {
                 case "timetable": Timetable_(b, board, def, kid, view, now); break;
                 case "next": NextBlock(b, board, kid, now); break;
-                case "homework": b.Entries = HomeworkEntries(kid, today, limit, def.Overdue); b.Empty = Texte.LeerHausuebungen; break;
-                case "exams": b.Entries = ExamEntries(kid, today, limit); b.Empty = Texte.LeerTests; break;
+                case "homework":
+                    if (def.Karte == Karten.Klein) HomeworkSmall(b, kid, today, def.Overdue);
+                    else { b.Entries = HomeworkEntries(kid, today, limit, def.Overdue); b.Empty = Texte.LeerHausuebungen; }
+                    break;
+                case "exams":
+                    if (def.Karte == Karten.Klein) ExamsSmall(b, kid, today);
+                    else { b.Entries = ExamEntries(kid, today, limit, def.Karte == Karten.Mittel); b.Empty = Texte.LeerTests; }
+                    break;
                 case "classreg":
                     if (kid.Data.Error(section) == Views.ClassregNotOffered)   // kein Fehler, „keine Einträge“ wüssten wir nicht
                         b.Empty = Views.ClassregNotOffered;
@@ -303,13 +323,14 @@ namespace StundenplanWidget
                 l.Label = r.Label;
                 l.IsNow = r.Key == "now";
                 l.LabelTone = Tone.Muted;   // „Jetzt“ gedämpft wie „Dann“, „Danach“ und „Pause“
-                if (r.Key == "pause") { l.Subject = r.When; l.SubjectTone = Tone.Muted; b.Next.Add(l); continue; }   // die Pause: nur „bis 09:50“ in der ersten Zeile
+                if (r.Key == "pause") { l.IsPause = true; l.Subject = r.When; l.SubjectTone = Tone.Muted; b.Next.Add(l); continue; }   // die Pause: nur „bis 09:50“ in der ersten Zeile
                 bool changed = r.Sign.Length > 0 && !r.Strike;
                 l.Subject = r.Subject;
                 l.Strike = r.Strike;
                 l.SubjectTone = r.Strike ? Tone.Cancel : Tone.Ink;
                 l.Teacher = cfg.ShowTeacher && !r.Strike ? r.Teacher : "";
                 l.When = r.When;
+                l.WhenShort = r.Key == "now" ? Texte.NaechsteBis(Timetable.Hhmm(r.End)) : r.When;
                 l.ChangeTone = Tone.Change;
                 if (r.Strike)
                 {
@@ -456,19 +477,52 @@ namespace StundenplanWidget
             foreach (var h in Views.HomeworkView(kid.Data.Homework, today, overdue))
             {
                 if (list.Count >= limit) break;
-                Tone accent = ToneOf(Views.HomeworkAccent(h, today));
-                var it = new Entry();
-                if (accent != Tone.None) { it.Bar = accent; it.LeftTone = accent; }
-                it.Left = Views.DayLabel(h.DueDate, today);
-                it.Title = h.Completed ? Texte.HausuebungErledigt(h.Subject) : h.Subject;
-                it.Detail = h.Remark.Length > 0 ? Texte.HausuebungTextMitBemerkung(h.Text, h.Remark) : h.Text;
-                it.Faded = h.Completed;
-                list.Add(it);
+                list.Add(HomeworkEntry(h, today));
             }
             return list;
         }
 
-        public static List<Entry> ExamEntries(Kid kid, DateTime today, int limit)
+        static Entry HomeworkEntry(Homework h, DateTime today)
+        {
+            Tone accent = ToneOf(Views.HomeworkAccent(h, today));
+            var it = new Entry();
+            if (accent != Tone.None) { it.Bar = accent; it.LeftTone = accent; }
+            it.Left = Views.DayLabel(h.DueDate, today);
+            it.Title = h.Completed ? Texte.HausuebungErledigt(h.Subject) : h.Subject;
+            it.Detail = h.Remark.Length > 0 ? Texte.HausuebungTextMitBemerkung(h.Text, h.Remark) : h.Text;
+            it.Faded = h.Completed;
+            return it;
+        }
+
+        /// Hausübungen in kleiner Größe (Views.HomeworkSoon): die offenen bis morgen (was nicht hineinpasst, kürzt der Painter mit „+ N weitere“),
+        /// darunter die Zahl bis Freitag; ist nichts bis morgen fällig, steht das da.
+        static void HomeworkSmall(Block b, Kid kid, DateTime today, bool overdue)
+        {
+            int untilFriday;
+            var soon = Views.HomeworkSoon(kid.Data.Homework, today, overdue, out untilFriday);
+            b.Entries = new List<Entry>();
+            foreach (var h in soon) { var e = HomeworkEntry(h, today); e.Detail = ""; b.Entries.Add(e); }
+            b.Empty = Texte.HausuebungenNichtsBisMorgen;
+            if (untilFriday > 0) b.Footer = Texte.HausuebungenBisFreitag(untilFriday);
+        }
+
+        /// Tests in kleiner Größe (Views.ExamsWeek, am iPhone Lock.exams): der nächste mit Tag und Fach, die Art, wenn Platz ist, keine Uhrzeit, darunter
+        /// die Zahl dieser Woche; ohne Tests bleibt der Hinweis. Das Fach steht ungekürzt in einer eigenen Zeile (Entry.Stacked).
+        static void ExamsSmall(Block b, Kid kid, DateTime today)
+        {
+            int week;
+            var next = Views.ExamsWeek(kid.Data.Exams, today, out week);
+            b.Entries = ExamEntries(kid, today, 1);
+            b.Empty = Texte.LeerTests;
+            if (next == null) return;
+            b.Entries[0].Detail = next.Kind;
+            b.Entries[0].Right = "";
+            b.Entries[0].Stacked = true;
+            if (week > 0) b.Footer = Texte.TestsDieseWoche(week);
+        }
+
+        /// nurArt: in der Karte „mittel“ steht in der zweiten Zeile nur die Art („Schularbeit“), Stoff und Räume zeigt „groß“.
+        public static List<Entry> ExamEntries(Kid kid, DateTime today, int limit, bool nurArt = false)
         {
             var list = new List<Entry>();
             int soonLimit = UntisClient.ToUntisDate(today.AddDays(3));
@@ -481,7 +535,7 @@ namespace StundenplanWidget
                 it.Left = Views.DayLabel(e.Date, today);
                 it.Title = e.Subject;
                 it.Right = e.Start != 0 ? Timetable.Hhmm(e.Start) : "";
-                it.Detail = Views.JoinParts(e.Kind, e.Text.Length > 0 ? e.Text : e.Name, e.Rooms);
+                it.Detail = nurArt ? e.Kind : Views.JoinParts(e.Kind, e.Text.Length > 0 ? e.Text : e.Name, e.Rooms);
                 list.Add(it);
             }
             return list;
@@ -550,7 +604,7 @@ namespace StundenplanWidget
             {
                 bool known = false;
                 foreach (var a in cfg.Accounts) if (board.State(a).HasData) known = true;
-                return Note(known ? Texte.LeerKeinKind + " " + Texte.HinweisKind : Texte.LeerKeineDaten, Tone.Muted);
+                return Note(known ? KeinKind(def) : Texte.LeerKeineDaten, Tone.Muted);
             }
             var accounts = AccountsFor(board, def, kids);
             var msgs = new List<MessageItem>();

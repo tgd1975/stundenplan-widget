@@ -1,0 +1,294 @@
+name: Windows-Paket
+
+# GU-4 und GU-5 (konzepte/offen/gesamt.md): das Paket der Windows-App mit dem Widget-Anbieter – ein MSIX je Architektur (x64, arm64).
+# Profil test (Pull Request, von Hand): das Testpaket, signiert mit einem im Lauf erzeugten, selbst signierten Testzertifikat (nur der
+# öffentliche Teil geht ins Artefakt, SI-8); dazu die Prüfung, ob Windows es installiert und den COM-Server startet, und was das Paket von den
+# Daten der ZIP-Fassung sieht (Übernahme, SI-11).
+# Profil store (vom Release-Lauf aufgerufen, release.yml): das Paket für den Microsoft Store mit der Identität aus Partner Center
+# (windows/paket/identitaet.json), nicht signiert (der Store signiert), beide Architekturen als ein MSIX-Bundle im Artefakt „windows-store“.
+# In beiden Profilen: die Bilder des Pakets (Symbole, Vorschau) und die Bildschirmfotos für die Store-Liste (Artefakt „windows-store-bilder“).
+# Die Bilder der Karten (jede Art in jeder Größe, hell und dunkel) liefert der Windows-Job in ci.yml (Artefakt „windows-bilder“).
+# Läuft im Pull Request nur, wenn windows/, die gemeinsamen Texte oder dieser Ablauf sich ändern, oder von Hand.
+
+on:
+  pull_request:
+    paths: ["windows/**", "gemeinsam/texte.json", ".github/workflows/windows-paket.yml"]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      profil:
+        description: "test (Testzertifikat) oder store (Paket für den Microsoft Store, unsigniert)"
+        type: string
+        default: test
+      msix_version:
+        description: "Nur store: Versionsnummer des Pakets a.b.c.0 (python3 tools/versionen.py msix <Windows-Version>)"
+        type: string
+        default: ""
+      datei_version:
+        description: "Nur store: Windows-Version im Dateinamen des Bundles (oder ein Wort wie trockenlauf)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-paket-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  bau:
+    name: ${{ inputs.profil == 'store' && 'Bau (MSIX-Bundle für den Store)' || 'Bau (MSIX x64 und arm64)' }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      PROFIL: ${{ inputs.profil || 'test' }}
+      MSIX_VERSION: ${{ inputs.msix_version }}
+      DATEI_VERSION: ${{ inputs.datei_version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Eingaben prüfen
+        shell: pwsh
+        run: |
+          if ($env:PROFIL -notin 'test', 'store') { throw "Unbekanntes Profil: $env:PROFIL" }
+          if ($env:PROFIL -eq 'store') {
+            if ($env:MSIX_VERSION -notmatch '^[1-9][0-9]*\.[0-9]+\.[0-9]+\.0$') { throw "Store-Paket: msix_version ist a.b.c.0 (a größer 0), nicht '$env:MSIX_VERSION'" }
+            if (-not $env:DATEI_VERSION -or $env:DATEI_VERSION -notmatch '^[0-9A-Za-z._-]+$') { throw "Store-Paket: datei_version fehlt oder enthält Sonderzeichen: '$env:DATEI_VERSION'" }
+          }
+
+      - name: Tests des Manifests (Arten, Größen, Klasse, nichts Verbotenes)
+        run: python -m unittest discover -v -s windows/paket -p "test_*.py"
+
+      # Die Bilder des Pakets (Symbole, Vorschau in der Widget-Auswahl) und die Bildschirmfotos für die Store-Liste zeichnet derselbe Painter wie die
+      # Karten: aus den Tests, mit fiktiven Daten des Mock-Servers (SI-7).
+      - name: Bilder des Pakets und der Store-Liste zeichnen
+        shell: pwsh
+        run: |
+          $mock = Start-Process -FilePath python -ArgumentList "tools/mock_untis.py","8765" -PassThru -NoNewWindow `
+                  -RedirectStandardOutput mock.log -RedirectStandardError mock.err
+          $ok = $false
+          for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; $ok = $true } catch { Start-Sleep -Milliseconds 500 }
+          }
+          if (-not $ok) { Get-Content mock.err; throw "Mock-Server nicht erreichbar" }
+          $env:STUNDENPLAN_PAKETBILDER = Join-Path $env:RUNNER_TEMP "paketbilder"
+          $env:STUNDENPLAN_STOREBILDER = Join-Path $env:RUNNER_TEMP "storebilder"
+          $env:STUNDENPLAN_KLEINBILDER = Join-Path $env:RUNNER_TEMP "kleinbilder"
+          $env:STUNDENPLAN_REPO = (Get-Location).Path
+          # Alle Tests laufen (MSTest filtert die Abschnitte nicht nach Namen); die Bilder des Pakets zeichnet der Abschnitt „Karten: Bilder des Pakets“,
+          # die Bildschirmfotos der Abschnitt „Store: Bildschirmfotos für die Liste“.
+          dotnet test windows/tests/StundenplanWidget.Tests.csproj -c Release --nologo --logger "console;verbosity=normal"
+          $code = $LASTEXITCODE
+          Stop-Process -Id $mock.Id -Force -ErrorAction SilentlyContinue
+          if ($code -ne 0) { throw "Bilder des Pakets: Test fehlgeschlagen ($code)" }
+          $n = (Get-ChildItem $env:RUNNER_TEMP\paketbilder -Filter *.png).Count
+          "$n Bilder gezeichnet"
+          if ($n -lt 30) { throw "Zu wenige Paketbilder ($n)" }
+          $s = @(Get-ChildItem $env:RUNNER_TEMP\storebilder -Filter *.png)
+          "$($s.Count) Bildschirmfotos für die Store-Liste"
+          if ($s.Count -lt 4) { throw "Zu wenige Bildschirmfotos für die Store-Liste ($($s.Count))" }
+          $k = @(Get-ChildItem $env:RUNNER_TEMP\kleinbilder -Filter *.png)
+          "$($k.Count) Bilder der kleinen Karte (Fehler, zwei Kinder, Stand)"
+          if ($k.Count -lt 10) { throw "Zu wenige Bilder der kleinen Karte ($($k.Count))" }
+          Add-Type -AssemblyName System.Drawing
+          foreach ($f in $s) {
+            $b = [Drawing.Image]::FromFile($f.FullName)
+            try { if ($b.Width -lt 1366 -or $b.Height -lt 768) { throw "$($f.Name) ist nur $($b.Width)x$($b.Height)" } } finally { $b.Dispose() }
+          }
+
+      # ---------------------------------------------------------------- Profil test: Testpaket mit Testzertifikat
+      - name: Testzertifikat erzeugen (nur im Lauf, ohne .pfx)
+        if: env.PROFIL == 'test'
+        id: zertifikat
+        shell: powershell
+        run: windows/paket/zertifikat.ps1 -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+
+      - name: MSIX x64 bauen und signieren
+        if: env.PROFIL == 'test'
+        shell: powershell
+        run: >
+          windows/paket/bauen.ps1 -Architektur x64
+          -Version "0.1.${{ github.run_number }}.0"
+          -Fingerabdruck "${{ steps.zertifikat.outputs.thumbprint }}"
+          -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+          -Bilder "$env:RUNNER_TEMP\\paketbilder"
+
+      - name: MSIX arm64 bauen und signieren
+        if: env.PROFIL == 'test'
+        shell: powershell
+        run: >
+          windows/paket/bauen.ps1 -Architektur arm64
+          -Version "0.1.${{ github.run_number }}.0"
+          -Fingerabdruck "${{ steps.zertifikat.outputs.thumbprint }}"
+          -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+          -Bilder "$env:RUNNER_TEMP\\paketbilder"
+
+      - name: Artefakt zusammenstellen (kein privater Schlüssel, keine .pfx)
+        if: env.PROFIL == 'test'
+        shell: powershell
+        run: |
+          $e = "$env:RUNNER_TEMP\ergebnis"
+          Copy-Item windows/paket/installieren.ps1, windows/paket/entfernen.ps1, windows/paket/README.md $e
+          if (Get-ChildItem $e -Include *.pfx, *.p12, *.pvk, *.key -Recurse) { throw 'Privater Schlüssel im Artefakt' }
+          Get-ChildItem $e | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.PROFIL == 'test'
+        with:
+          name: windows-testpaket
+          path: ${{ runner.temp }}/ergebnis
+          if-no-files-found: error
+          retention-days: 30
+
+      # ---------------------------------------------------------------- Profil store: unsigniertes Bundle für den Microsoft Store (GU-5)
+      # Fehlt die Identität aus Partner Center, bricht manifest.py hier mit einer klaren Meldung ab (der Release-Lauf prüft sie vorher und
+      # überspringt dieses Paket mit einer Warnung, release.yml).
+      - name: MSIX x64 bauen (Store, nicht signiert)
+        if: env.PROFIL == 'store'
+        shell: powershell
+        run: >
+          windows/paket/bauen.ps1 -Profil store -Architektur x64
+          -Version "$env:MSIX_VERSION"
+          -Ausgabe "$env:RUNNER_TEMP\\store-msix"
+          -Bilder "$env:RUNNER_TEMP\\paketbilder"
+
+      - name: MSIX arm64 bauen (Store, nicht signiert)
+        if: env.PROFIL == 'store'
+        shell: powershell
+        run: >
+          windows/paket/bauen.ps1 -Profil store -Architektur arm64
+          -Version "$env:MSIX_VERSION"
+          -Ausgabe "$env:RUNNER_TEMP\\store-msix"
+          -Bilder "$env:RUNNER_TEMP\\paketbilder"
+
+      - name: Zum MSIX-Bundle bündeln
+        if: env.PROFIL == 'store'
+        shell: powershell
+        run: >
+          windows/paket/buendeln.ps1
+          -Eingabe "$env:RUNNER_TEMP\\store-msix"
+          -Version "$env:MSIX_VERSION"
+          -Ausgabe "$env:RUNNER_TEMP\\store\\StundenplanWidget-Windows-Store-$env:DATEI_VERSION.msixbundle"
+
+      - name: Bundle prüfen (Inhalt, keine Zugangsdaten, nichts Unsigniertes im Release außer diesem)
+        if: env.PROFIL == 'store'
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'store'
+          $dateien = @(Get-ChildItem $dir)
+          if ($dateien.Count -ne 1 -or $dateien[0].Extension -ne '.msixbundle') { throw "Im Ordner sollte nur das .msixbundle liegen: $($dateien.Name -join ', ')" }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($dateien[0].FullName)
+          try {
+            $namen = @($zip.Entries | ForEach-Object { $_.FullName })
+            "Im Bundle: $($namen -join ', ')"
+            if (@($namen | Where-Object { $_ -like '*.msix' }).Count -ne 2) { throw 'Im Bundle sollten genau zwei .msix liegen (x64 und arm64)' }
+            if ($namen -notcontains 'AppxMetaData/AppxBundleManifest.xml') { throw 'AppxMetaData/AppxBundleManifest.xml fehlt' }
+            if (@($namen | Where-Object { $_ -match '\.(pfx|p12|pvk|key|cer)$' }).Count -gt 0) { throw 'Zertifikat oder Schlüssel im Bundle' }
+          } finally { $zip.Dispose() }
+          Get-ChildItem $dir | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.PROFIL == 'store'
+        with:
+          name: windows-store
+          path: ${{ runner.temp }}/store
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-paketbilder
+          path: ${{ runner.temp }}/paketbilder
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.PROFIL == 'test'
+        with:
+          name: windows-karten-klein
+          path: ${{ runner.temp }}/kleinbilder
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-store-bilder
+          path: ${{ runner.temp }}/storebilder
+          if-no-files-found: error
+          retention-days: 30
+
+  aktivierung:
+    name: COM-Aktivierung und Übernahme auf ${{ matrix.runner }}
+    needs: bau
+    if: ${{ inputs.profil != 'store' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    # Ob Windows das Paket auf einem Runner installiert und unseren COM-Server startet, ist ein Befund, kein Fehler des Pull Requests:
+    # ob das Board die Widgets zeigt, kann nur ein echter PC zeigen (windows/paket/README.md).
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-testpaket
+          path: ${{ runner.temp }}/artefakte
+
+      - name: Paket installieren, COM-Server aktivieren
+        shell: powershell
+        run: windows/paket/pruefen.ps1 -Artefakte "$env:RUNNER_TEMP\\artefakte" -Ausgabe "$env:RUNNER_TEMP\\befund"
+
+      # GU-5, Grundsatz 6 und SI-11: Was sieht das Paket von den Daten der ZIP-Fassung unter %APPDATA%, und wohin schreibt es?
+      - name: Übernahme der Daten der ZIP-Fassung prüfen
+        shell: powershell
+        run: windows/paket/uebernahme.ps1 -Artefakte "$env:RUNNER_TEMP\\artefakte" -Ausgabe "$env:RUNNER_TEMP\\befund"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: aktivierung-${{ matrix.runner }}
+          path: ${{ runner.temp }}/befund
+          if-no-files-found: warn
+          retention-days: 30
+
+  # Der Ablageort der Daten ist ein Pflichtbefund, kein Befund von vielen: Die Dokumentation (gesamt.md, windows/README.md, paket/README.md,
+  # docs/anleitung/) sagt, dass das Paket die Daten der ZIP im echten %APPDATA% sieht und dort schreibt. Weicht die Messung ab, scheitert dieser Job
+  # (ohne continue-on-error); die Messung selbst (Job „aktivierung“) bleibt ein Befund, weil dort auch die COM-Aktivierung hängt.
+  ablageort:
+    name: Ablageort der Daten wie dokumentiert
+    needs: aktivierung
+    if: ${{ always() && inputs.profil != 'store' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: aktivierung-*
+          path: befund
+      - name: Ablageort prüfen (x64 und arm64)
+        run: |
+          [ "$(ls -d befund/aktivierung-* | wc -l)" = 2 ] || { echo "::error title=Ablageort der Daten::Die Befunde beider Runner fehlen"; ls befund; exit 1; }
+          python3 windows/paket/ablageort_pruefen.py befund/aktivierung-*

@@ -11,6 +11,7 @@ gemeinsam/
   fiktiv.json          Namen, Klassen, Fächer, Geburtstage und Server des Mocks (nur fiktiv, SI-7)
   faelle/
     regeln.json        list_cut, more_text, day_label, merge, pick_day, homework_view, exams_view,
+                       exams_week und homework_soon (Tests und Hausübungen in kleiner Größe: nächster Test und Zahl der Woche, bis morgen und Zahl bis Freitag),
                        classreg_view, messages_view, overview, compact_line (die eine Zeile
                        der kompakten Sicht), kid_choice (Kindauswahl der Widget-Einstellung; genau ein Kind gilt für jedes Widget),
                        first_visible (laufende Stunde oben bei knappem Platz), stand_text („Stand …“ in allen Widgets), next_lesson und next_change (das Widget
@@ -20,6 +21,10 @@ gemeinsam/
                        parse_absence und die Stunden aus webuntis/ (Rohantwort + Stundenraster)
     feste.json         Kalender je Jahr 2023–2035 (Advent, Chanukka, Ramadan, Zuckerfest), Geburtstage und je
                        Einstellung für jeden Tag das aktive Design und Schmuckbild (als Zeiträume)
+    anordnung.json     Größe und Bildschirme (Desktop): `groesse` (normieren, Pixel runden), `bildschirme` (Auswahl
+                       des Bildschirms aus dem Schlüssel, Lage, fehlender Bildschirm) und `anordnung` (Ecken der Widgets
+                       je Anordnung, Bildschirm und Maßstab; der Bildschirm mit seinem `arbeitsbereich` ohne Leisten), `abstecken`
+                       (Bildschirm weg und wieder da) und `zuordnung` (zu welchem Bildschirm ein Fenster bei „Frei“ gehört) – Regeln in `docs/DESIGN.md`, „Größe und Bildschirme“
     diagnose.json      Testfälle der Anonymisierung (SI-7)
     webuntis/          Rohantworten von WebUntis (timetable.json, timegrid.json)
 ```
@@ -31,7 +36,10 @@ gemeinsam/
   passt; der Linux-Job der CI ruft es auf. Die Dateien nie von Hand ändern.
 - **Lesen:** jede Plattform mit einem kleinen Test. Linux: `linux/test_gemeinsam.py`. Android, Apple und Windows
   folgen in eigenen Schritten. Die Tests rechnen die Eingaben mit der eigenen Umsetzung und vergleichen mit
-  `ergebnis`.
+  `ergebnis`. `anordnung.json` lesen Linux (`linux/test_gemeinsam.py`, Klasse `Anordnung`) und der Mac
+  (`mac/Tests/StundenplanMacTests/GemeinsamAnordnungTests.swift`); Windows liest die Datei in `windows/tests/Anordnung.cs` (GU-8), Android und iPhone sind nicht betroffen
+  (Größe bestimmt dort das System). Der Mac rechnet in Punkten ohne Maßstab je Bildschirm, prüft aber auch die Fälle mit Maßstab ≠ 100:
+  `Arrangement.topLefts` hat den Rand als Parameter (`gap`).
 - **Betroffen:** `gemeinsam/` lässt die Jobs aller Plattformen laufen (`tools/ci_betroffen.py`).
 
 ## Schreibweise

@@ -23,18 +23,24 @@ Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Andr
 
 ## Installation
 
-**Variante A – fertige EXE:** `StundenplanWidget.exe` starten. Windows SmartScreen meldet
-eventuell „Unbekannter Herausgeber“ (die Datei ist nicht signiert) → „Weitere
-Informationen“ → „Trotzdem ausführen“.
+**Variante A – fertige ZIP:** `StundenplanWidget-Windows-….zip` entpacken (ganz, nicht nur die EXE) und
+`StundenplanWidget.exe` starten. Die ZIP bringt die Laufzeit (.NET 8) selbst mit, du musst nichts
+installieren. Sie ist deshalb rund 64 MB groß. Windows SmartScreen meldet eventuell „Unbekannter
+Herausgeber“ (die Datei ist nicht signiert) → „Weitere Informationen“ → „Trotzdem ausführen“.
 
-**Variante B – selbst kompilieren (empfohlen, wenn SmartScreen stört):**
-`build.cmd` doppelklicken. Das nutzt den in Windows enthaltenen C#-Compiler von
-.NET Framework 4.x, es muss nichts installiert werden. Ergebnis: `StundenplanWidget.exe`
-im selben Ordner. Die Schmuckbilder für Jahreszeiten und Feste werden in die EXE
-eingebettet; `build.cmd` nimmt sie aus `decor\` (Release-ZIP) oder `..\assets\decor\` (Repository).
-`build.cmd /ci` läuft ohne Pause und liefert bei Fehlern den Rückgabewert 1 (für automatische Builds).
+**Variante B – selbst bauen (empfohlen, wenn SmartScreen stört):** das [.NET-8-SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+installieren, den Quelltext (dieses Repository) laden und im Ordner `windows` aufrufen:
 
-Voraussetzung: Windows 10 oder 11 (enthält .NET Framework 4.8).
+```bat
+dotnet publish StundenplanWidget.csproj -c Release -r win-x64 --self-contained true -o paket
+```
+
+Ergebnis: der Ordner `paket` mit `StundenplanWidget.exe` und der Laufzeit, wie in der ZIP. Ohne `-r … --self-contained`
+(`dotnet build StundenplanWidget.csproj -c Release`) entsteht eine kleinere EXE, die ein installiertes .NET 8
+(Desktop-Laufzeit) braucht. Die Schmuckbilder für Jahreszeiten und Feste werden aus `..\assets\decor\` in die EXE
+eingebettet. Die Abhängigkeit (DPAPI-Paket von Microsoft) steht mit fester Version in `StundenplanWidget.packages.lock.json`.
+
+Voraussetzung: Windows 10 (ab Version 1607) oder 11, 64-Bit. Nicht mehr unterstützt sind 32-Bit-Windows und Windows 10 vor Version 1607 (das Programm läuft seit der Umstellung auf .NET 8). Unter Windows 11 auf ARM läuft das Programm emuliert.
 
 ## Einrichtung
 
@@ -66,7 +72,7 @@ Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 | Ziehen am rechten Rand | Breite ändern (je Widget gespeichert); in einer Anordnung rücken die übrigen nach |
 | ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
 | Doppelklick | WebUntis im Browser öffnen |
-| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
+| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Größer**, **Kleiner**, **100 %** (je 5 Prozentpunkte, 70 bis 130 %), **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
 | Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (neun Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Info**, **Beenden** |
 | Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
@@ -94,8 +100,13 @@ Unter *Zugänge & Einstellungen → Widgets* und *Anordnung der Widgets*:
 - **Reihenfolge**: in der Widget-Liste mit den Pfeilen ↑ und ↓.
 - **Höhe je Widget**: *so hoch wie der Inhalt* oder *fest* (120 bis 1600 Pixel). Bei fester Höhe fallen die letzten
   ganzen Einträge weg, dafür steht am Ende „+ N weitere“.
-- Zeile, Spalte und Block stellen alle Widgets auf den Hauptbildschirm (Widgets vom zweiten Bildschirm wandern dorthin);
-  nur „frei“ nutzt mehrere Bildschirme.
+- **Größe je Widget**: 70 bis 130 % in Schritten von 5 (Zahlenfeld im Reiter *Widgets* oder Menü des Widgets). Schrift, Zeilenhöhe,
+  Abstände und Breite wachsen gemeinsam; der Umbruch bleibt gleich. Die Fenstergröße wird einmal gerundet.
+- **Bildschirm** (Reiter *Anordnung*): Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (Vorgabe Hauptbildschirm,
+  ausgewählt nach Größe und Lage, zum Beispiel `2560x1440+1920+0`). Fehlt er, stehen die Widgets auf dem Hauptbildschirm und kehren
+  zurück, sobald er wieder da ist. Neue Widgets kommen auf den gewählten Bildschirm. „Frei“ nutzt alle Bildschirme; ein Widget,
+  dessen Mittelpunkt auf keinem liegt, kommt auf den Hauptbildschirm. Jeder Bildschirm hat seinen Maßstab (Per-Monitor-DPI v2,
+  zum Beispiel 150 %): Widgets, Rand und Abstand wachsen mit ihm.
 - Ein Widget mit der Maus zu ziehen stellt die Anordnung auf „frei“. Zurück zu „frei“ über die Einstellungen:
   die Widgets bleiben an ihren Plätzen. Einstellungen aus älteren Versionen ohne Anordnung gelten als „frei“, die
   Positionen bleiben.
@@ -114,7 +125,7 @@ Symbol, Name und Version, Beschreibung („stundenplan-widget ist ein eigenes Pr
 Marken der Untis GmbH.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“), Links zur Website, zur Anleitung für Windows, zum Quelltext, zu
 „Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon ausgefüllt: Plattform, Gerät aus den
 BIOS-Angaben, Windows-Version, Version; `AboutInfo.DeviceLink`; alle in der Tintenfarbe `accent`), dann © 2026 tgd1975 mit MIT-Lizenz (Text unter „Lizenztext anzeigen“).
-Unter **Fehlerbehandlung** stehen die Versionen von Widget, Windows und .NET Framework – ohne Namen, Schulen oder
+Unter **Fehlerbehandlung** stehen die Versionen von Widget, Windows und .NET (die Laufzeit des Programms) – ohne Namen, Schulen oder
 Zugänge – mit einem Knopf zum Kopieren. Die Version trägt die CI beim Release in die EXE ein (`Program.cs`); eine selbst
 gebaute EXE zeigt die dort stehende.
 
@@ -186,14 +197,17 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   nächsten Speichern alle Zugänge verloren).
 - Eine Sitzung je Zugang: Abruf im Hintergrund, „Verbindung testen“ und Diagnose warten aufeinander (Sperre je Zugang,
   `SessionLock.cs`), das Konto hat nie zwei Sitzungen gleichzeitig.
-- Der Test-Build (`/define:MOCK`, nur `tests\ci.cmd` und die Befehle in `docs/entwicklung/bauen.md`) erlaubt als einzige
-  Ausnahme `http://127.0.0.1`; die ausgelieferte `StundenplanWidget.exe` enthält sie nicht (SI-5).
-- Verbindungen nur über `https://` (TLS 1.2 und 1.3); eine Adresse mit `http://` wird abgelehnt.
+- Der Test-Build (`MOCK`, nur das Testprojekt `tests\StundenplanWidget.Tests.csproj`) erlaubt als einzige
+  Ausnahme `http://127.0.0.1`; die ausgelieferte `StundenplanWidget.exe` enthält sie nicht (SI-5). Die CI prüft das am Paket.
+- Verbindungen nur über `https://` (TLS 1.2 und 1.3 ausdrücklich eingestellt, nicht der Systemstandard); eine Adresse mit
+  `http://` wird abgelehnt. Zertifikat und Rechnername prüft Windows.
 - Letzter Stand je Zugang in `cache-<id>.json` → Anzeige auch offline nach Neustart.
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
-- Quelltext (C# 5, ohne Zusatzbibliotheken, flach in `src/`), geteilt in einen **Kern** ohne WinForms und System.Drawing
-  und die **Oberfläche**. Kern: `Model.cs` (Datenmodell, JSON), `RawJson.cs` (Zahlen der Antworten als Text),
+- Quelltext (C# für .NET 8, WinForms; einzige Abhängigkeit ist das Paket `System.Security.Cryptography.ProtectedData` von Microsoft
+  für DPAPI; flach in `src/`), geteilt in einen **Kern** ohne WinForms und System.Drawing und die **Oberfläche**. Projekte:
+  `StundenplanWidget.csproj` (die App), `kern/Kern.csproj` (nur der Kern, wird in der CI gebaut), `tests/StundenplanWidget.Tests.csproj`
+  (alle Tests) und `tests/kern/KernTests.csproj` (der Kern mit seinen Tests, läuft auch unter Linux). Kern: `Model.cs` (Datenmodell, JSON), `RawJson.cs` (Zahlen der Antworten als Text),
   `UntisSession.cs` (JSON-RPC, REST, Sitzung), `UntisApi.cs` (Abruf eines Zugangs), `Fetch.cs` (Abruf aller Zugänge),
   `Parse.cs` (Parser), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Übersicht, Nächste Stunde, Stand), `Present.cs` (was ein Widget
   zeigt, als reines Modell mit Tönen), `Refresh.cs` (wann geladen wird), `Palette.cs` (Farben aus
@@ -202,10 +216,22 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   (Sperre je Zugang), `Diagnose.cs` (anonymisierte Diagnose), `AboutInfo.cs` (Version, Lizenz, Systemangaben),
   `Texte.cs` (erzeugt aus `gemeinsam/texte.json`, nicht von Hand ändern). Oberfläche: `Program.cs` (Start,
   Fehlerprotokoll), `App.cs` (Infobereich, Abruf, Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster),
-  `Painter.cs` (zeichnet ein `Present`-Modell auf ein `Graphics`), `SettingsForm.cs` (Dialoge), `About.cs` (Info).
+  `Painter.cs` (zeichnet ein `Present`-Modell auf ein `Graphics`; Größe in Prozent und Skalierung des Bildschirms bekommt er vom Aufrufer), `Groesse.cs` und `Bildschirme.cs` (Größe und Bildschirme, reine Regeln im Kern), `Monitore.cs` (liest die Bildschirme mit Per-Monitor-DPI), `SettingsForm.cs` (Dialoge mit Reitern), `About.cs` (Info).
 - Symbol: `app.ico` stammt aus `docs/gestaltung/app-symbol.svg` (PNG in 16, 24, 32, 48, 64, 128 und 256 px); neu erzeugen
   mit einem SVG-Renderer, der die Datei in diesen Größen als PNG schreibt, und die PNGs zu einer ICO-Datei zusammenfügen
   (zum Beispiel `convert 16.png … 256.png app.ico`). Das Ersatzsymbol in `App.cs` (`DrawAppSymbol`) zeichnet dieselben Formen.
+
+## Widgets im Widget-Board (Paket)
+
+Dasselbe Programm gibt es zusätzlich als MSIX-Paket mit allen neun Widget-Arten im Windows-11-Widget-Board und – für Nächste Stunde,
+Stundenplan, Hausübungen und Tests in klein – am Sperrbildschirm. Die Karten zeigen das Bild des `Painter` (hell und dunkel, doppelte
+Dichte) und den Inhalt zusätzlich als Text für die Sprachausgabe; „Widget anpassen“ wählt Kind und die Einstellungen des
+Widgets; Zugang, Passwort und Sitzung bleiben in der App (DPAPI), nie in einer Karte. Vom Board gestartet läuft das Programm ohne
+Fenster und Symbol im Infobereich. Ist die ZIP-Fassung schon eingerichtet, liest das Paket deren Zugänge mit (gleicher Datenordner; in der CI mit einem Probeprogramm
+unter Paketidentität gemessen, für die EXE im Paket am echten PC zu bestätigen). Aufbau, Maße der Karten, Bau und Prüfung am echten PC: [paket/README.md](paket/README.md).
+Quelltext: `src/Karten.cs` (Arten, Größen, Maße, Zustand, Vorlagen), `src/KartenDienst.cs` (Dienst hinter den Karten),
+`src/KartenBild.cs` (Bild), `anbieter/` (COM und Windows App SDK; nur im Paket). `dotnet build StundenplanWidget.csproj` baut
+weiterhin die ZIP-Fassung; mit `-p:Paket=true` die für das Paket.
 
 ## Tests
 
@@ -219,11 +245,14 @@ Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnos
 `gemeinsam/faelle/diagnose.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
 kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
 Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „+ N weitere“),
-Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln mit `next_lesson`, `next_change` und `stand_text`, Auslesen, Feste, Diagnose;
+Einstellungen (alte ohne Anordnung = frei). Größe und Bildschirme: alle Abschnitte von `anordnung.json` (`tests/Anordnung.cs`), das Widget bei 80, 100 und 130 % und bei 150 % Maßstab, mehrere Bildschirme (zweiter rechts, links, höher, anderer Maßstab, abgesteckt) und das Menü (`tests/GroesseBildschirme.cs`), der Einstellungsdialog je Reiter bei 100 und 150 % ohne Rollen (`tests/Bildschirmfoto.cs`). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln mit `next_lesson`, `next_change` und `stand_text`, Auslesen, Feste, Diagnose;
 `tests/Gemeinsam.cs`), `Palette` gegen `docs/gestaltung/tokens.json`, `Present` (was ein Widget zeigt, Töne) und `Refresh` (wann
 geladen wird, darunter: nach „Benutzername oder Passwort falsch“ und „Schule nicht gefunden“ kein automatischer Abruf, alter Stand
 bleibt). `tests/Bilder.cs` zeichnet alle Widget-Arten (dazu „Nächste Stunde“ in der Pause und nach der letzten Stunde, und drei Designs) hell und dunkel in Bitmaps, wenn `STUNDENPLAN_BILDER` auf
-einen Ordner zeigt; `tests\ci.cmd` übersetzt außerdem den Kern allein ohne WinForms und System.Drawing. Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
+einen Ordner zeigt; `tests\ci.cmd` baut außerdem den Kern allein ohne WinForms und System.Drawing (`kern\Kern.csproj`). Die Karten im Widget-Board (`tests/Karten.cs`): Arten und Größen, Maße, Zustand und seine Prüfung, der Dienst mit Ersatz für Zeichnen
+und Board, ohne Zugang und ohne Daten, Inhalt je Größe, „Widget anpassen“; `tests/KartenBilder.cs` zeichnet jede Art in jeder Größe hell und
+dunkel (Artefakt `windows-bilder`, `windows-karte-*`). Nicht von der CI geprüft: das Aktivieren durch das Board (COM) und die Anzeige im Board.
+Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 
@@ -231,21 +260,33 @@ Mock-Server starten (Repository-Wurzel):
 python3 tools/mock_untis.py 8765
 ```
 
-Unter Windows (baut einen eigenen Test-Build mit `/define:MOCK`, kompiliert alle `tests\*.cs` und führt sie aus; die
-ausgelieferte `StundenplanWidget.exe` enthält die Ausnahme für `http://127.0.0.1` nicht, SI-5):
+Unter Windows (.NET-8-SDK; baut den Kern allein, dann das Testprojekt mit dem Schalter `MOCK`, übersetzt alle `tests\*.cs` mit
+und führt sie mit `dotnet test` aus – je Abschnitt ein Testfall; die ausgelieferte `StundenplanWidget.exe` enthält die Ausnahme für
+`http://127.0.0.1` nicht, SI-5):
 
 ```bat
 cd windows
 tests\ci.cmd
 ```
 
-Mit Mono (Linux/macOS) und in Docker: Test-Build mit `-define:MOCK` nach `tests/StundenplanWidget.exe`, dann alle
-`tests/*.cs` gegen ihn übersetzen – genaue Befehle in `docs/entwicklung/bauen.md`.
+Abdeckung (coverlet, Pflicht in der CI, [Mitmachen](../docs/entwicklung/mitmachen.md#abdeckung)): mit gesetzter Umgebungsvariable `STUNDENPLAN_ABDECKUNG` (ein
+Ordner) legt `tests\ci.cmd` dort die Cobertura-Berichte ab (`tests\abdeckung.runsettings`); ohne sie läuft alles wie sonst.
+
+Einzeln: `dotnet test tests\StundenplanWidget.Tests.csproj` (anderer Port des Mock-Servers: Umgebungsvariable `STUNDENPLAN_MOCK_PORT`).
+`dotnet test` und `dotnet build` verlangen die Pakete aus den Lock-Dateien (`*.packages.lock.json`): in der CI und mit
+`CI=true` bricht die Wiederherstellung ab, wenn sie nicht stimmen; wer ein Paket ändert, ruft einmal `dotnet restore` auf und
+committet die geänderte Lock-Datei.
+
+Unter Linux und macOS (ohne Windows) läuft der Kern mit seinen Tests: `dotnet test tests/kern/KernTests.csproj` (Abschnitte, die
+DPAPI, Zeichnen oder die Oberfläche brauchen, fehlen oder werden übersprungen; das komplette `dotnet test` läuft nur unter Windows).
+Übersetzen lässt sich die ganze App auch dort, `EnableWindowsTargeting` steht in `Directory.Build.props`:
+`dotnet build StundenplanWidget.csproj`. Genaue Befehle im Docker-Container: [Bauen](../docs/entwicklung/bauen.md).
 
 ## Einschränkungen
 
-- Es ist ein Desktop-Widget, kein Eintrag im Windows-11-Widget-Board (Win+W). Dafür
-  wäre eine signierte, als MSIX paketierte App nötig.
+- Die ZIP ist ein Desktop-Widget, kein Eintrag im Windows-11-Widget-Board (Win+W) und nicht am Sperrbildschirm. Beides bietet nur das
+  Paket (MSIX), das der Release-Lauf für den Microsoft Store baut ([paket/README.md](paket/README.md),
+  [Einreichung](../docs/entwicklung/store.md)). Die ZIP bleibt für alle ohne Store.
 - Schulen, die nur Anmeldung per Microsoft/Google/IServ (SSO) zulassen, funktionieren
   nicht – es wird ein WebUntis-Passwort benötigt.
 - Einige Schulen sperren einzelne Bereiche für Schüler- oder Eltern-Konten; dann steht im Widget

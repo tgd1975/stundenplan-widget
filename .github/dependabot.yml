@@ -13,3 +13,19 @@ updates:
       # Das Commit-Format der CI verlangt „typ(bereich): Text“ (CLAUDE.md); „ci(actions): Bump …“ passt.
       prefix: ci
       include: scope
+  # Pakete der Windows-App (NuGet): feste Versionen mit Lock-Datei (windows/**/*.packages.lock.json). Ein Vorschlag
+  # lädt neue Versionen nur, wenn auch die Lock-Datei stimmt – sonst bricht die CI ab, und ein Mensch zieht sie nach
+  # (`dotnet restore`, siehe docs/entwicklung/bauen.md).
+  - package-ecosystem: nuget
+    directories:
+      - /windows
+      - /windows/kern
+      - /windows/tests
+      - /windows/tests/kern
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope

@@ -17,7 +17,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: emulator-${{ github.ref }}
+  # Läufe von Hand (mehrfach hintereinander, um einen Wackler zu zählen) brechen sich nicht gegenseitig ab
+  group: emulator-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -122,10 +123,14 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          # Jede Zeile läuft für sich. Auf Android 15 danach die Widget-Bilder für die Website.
+          # Jede Zeile läuft für sich. Erst warten, bis der Emulator den Mock erreicht (Android 15 meldet „Boot completed“ vor seinem Netz,
+          # siehe tools/ci/emulator_netz.sh); das Mitschreiben liegt im Bericht (netz.log). Auf Android 15 danach die Widget-Bilder für die Website.
           script: |
+            bash tools/ci/emulator_netz.sh warten http://10.0.2.2:8765 240
+            bash tools/ci/emulator_netz.sh start android/app/build/reports/androidTests/netz.log http://10.0.2.2:8765
             bash tools/ci/android_tests.sh apks http://10.0.2.2:8765 android/app/build/reports/androidTests
-            if [ "${{ matrix.api }}" = "35" ]; then APKS=apks bash tools/android_bilder.sh || (adb logcat -d -v brief AndroidRuntime:E TestRunner:E '*:S' | tail -100; exit 1); fi
+            if [ "${{ matrix.api }}" = "35" ]; then APKS=apks bash tools/android_bilder.sh || (adb logcat -d -v brief AndroidRuntime:E TestRunner:E '*:S' | tail -100; bash tools/ci/emulator_netz.sh befund; exit 1); fi
+            bash tools/ci/emulator_netz.sh stop
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.api == 35
         with:
@@ -144,6 +149,50 @@ jobs:
           name: mock-log-emulator-api${{ matrix.api }}
           path: mock.log
           if-no-files-found: ignore
+
+  # Sperrbildschirm (GU-10, SB-3): Android 16 QPR2 (API 36.1) bietet jedes Widget am Sperrbildschirm an, das sich nicht mit
+  # „not_keyguard“ ausnimmt. Dieser Lauf öffnet die Auswahl „Lock screen widgets“, prüft, dass genau die erlaubten Widgets der App
+  # darin stehen (nicht Klassenbuch, Abwesenheiten, Mitteilungen, Übersicht, Sammel), und fotografiert „Nächste Stunde“ am
+  # Sperrbildschirm. Kein Pflichtjob: „ergebnis“ wartet nicht darauf, ein Pull Request bleibt trotz Rot mergebar – das Rot gehört
+  # in den Bericht des Pull Requests.
+  sperrbildschirm:
+    name: Sperrbildschirm (Android 16 QPR2)
+    needs: [aenderungen, bauen]
+    if: needs.aenderungen.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: emulator-apks
+          path: apks
+      - name: Sperrbildschirm im Emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: "36.1"
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6   # 1080 x 2400 wie lokal geprüft: die Taste „Add widgets“ liegt bei 72 % der Höhe, nicht in der Ansicht
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: bash tools/ci/android_sperrbildschirm.sh apks android/app/build/sperrbildschirm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-sperrbildschirm
+          path: android/app/build/sperrbildschirm/
+          if-no-files-found: ignore
+          retention-days: 14
 
   ergebnis:
     name: ${{ github.base_ref == 'release' && 'Release-Emulator' || 'Emulator' }}

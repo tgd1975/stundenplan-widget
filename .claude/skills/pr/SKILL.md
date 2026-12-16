@@ -23,6 +23,11 @@ Nie im Haupt-Checkout arbeiten (bleibt auf `main`, ohne Änderungen), nie unter 
 - Lokal testen, was `python3 tools/ci_betroffen.py --basis origin/main --kopf HEAD` als betroffen
   zeigt, und den Swift-Kern, wenn `ios/` oder `mac/` sich ändern (Skill `lokal-testen`) – iPhone
   und Mac laufen in der CI erst nach dem Merge.
+- **Abdeckung ist Pflicht** (Prüfung „CI“, Job „Abdeckung“; Regeln und Ausnahmen: `docs/entwicklung/mitmachen.md`,
+  Abschnitt „Abdeckung“): Neuer und geänderter Code braucht Tests, die etwas prüfen – mindestens 90 % der neuen Zeilen je
+  Plattform, und die Abdeckung eines Moduls (einer Quelldatei) sinkt gegenüber `main` nicht. Tests im selben Pull Request
+  wie der Code, nicht „später“. Code, der in der CI nicht läuft, kommt nur mit Grund in `tools/ci/abdeckung.json`
+  (nie `# pragma: no cover`); die Zahlen stehen im Job-Bericht und im Text des Pull Requests unter „Lokal geprüft“.
 - Commit-Zeile `typ(bereich): Text` auf Deutsch; `feat` hebt Minor, `!` Major, alles andere
   Patch. Ändert ein Pull Request mehrere Plattformen, ein Commit je Plattform
   (`feat(android): …`, `feat(ios): …`), damit die Release-Notizen je Artefakt stimmen.
@@ -79,7 +84,9 @@ Mit Monitor, eine Zeile je Ereignis, nie mit `sleep`-Schleifen:
 python3 tools/pr_warten.py pr <nr>          # endet mit „FERTIG grün|rot …“, Exit 0/1
 ```
 
-Rot: `gh run view <run-id> --log-failed | tail -60`, beheben, pushen, wieder warten. Nach zwei
+Rot: `gh run view <run-id> --log-failed | tail -60`, beheben, pushen, wieder warten. Rot im Job „Abdeckung“: der
+Job-Bericht (`gh run view <run-id> --log | grep -A3 "Abdeckung"`, oder die Anmerkungen am Pull Request) nennt das Modul, das
+sinkt, bzw. die neuen Zeilen ohne Test; Tests ergänzen, nicht die Ausnahmeliste dehnen. Nach zwei
 erfolglosen Versuchen am selben Fehler: dem Besitzer melden, mit Vorschlag
 `/effort high` oder `/model fable`. Ist `main` weiter, ohne Konflikt: kein neuer Lauf nötig
 (der Branch-Schutz verlangt keinen aktuellen Stand).

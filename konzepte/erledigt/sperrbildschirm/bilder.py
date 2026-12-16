@@ -8,8 +8,8 @@ Farben, Abstände und Schrift wie docs/gestaltung/muster.png (tools/muster_bild.
 kommt aus docs/gestaltung/tokens.json, die Schrift wird nur beim Erzeugen eingebettet. Das Bild wird
 auf den Inhalt zugeschnitten.
 
-    uv run konzepte/offen/sperrbildschirm/bilder.py            alle Tafeln
-    uv run konzepte/offen/sperrbildschirm/bilder.py sb-1 sb-2  nur diese
+    uv run konzepte/erledigt/sperrbildschirm/bilder.py            alle Tafeln
+    uv run konzepte/erledigt/sperrbildschirm/bilder.py sb-1 sb-2  nur diese
 """
 import io
 import json

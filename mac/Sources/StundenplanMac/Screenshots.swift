@@ -4,7 +4,8 @@ import SwiftUI
 
 /**
  * --bildschirmfotos <ordner>: alle neun Arten (auch „Nächste Stunde“ zu mehreren Tageszeiten), Sammel als Liste (kompakt), „Jahreszeiten & Feste“ und die Zustände ohne Daten
- * hell und dunkel ohne Fenster auf dem Bildschirm in PNG-Dateien zeichnen.
+ * hell und dunkel in PNG-Dateien zeichnen: die Widgets ohne Fenster, die Einstellungen aus einem echten Fenster auf dem Bildschirm
+ * (nur dort zeichnet sich die Reiterleiste im dunklen Aussehen richtig, siehe `windowPng`).
  */
 enum Screenshots {
     /** Fester Zeitpunkt (Montagvormittag), damit die Bilder vergleichbar bleiben. */
@@ -52,6 +53,13 @@ enum Screenshots {
             var broken = accounts[0].data
             broken.error = Texte.fehlerKeineVerbindungOhneGrund("demo.invalid")
             try shot("13-fehler", .homework, [AccountView(id: "demo", user: "eltern", data: broken)])
+            // Größe: derselbe Stundenplan bei 80, 100 und 130 % (Fenstergröße einmal gerundet, Inhalt als Ganzes skaliert)
+            for percent in [80, 100, 130] {
+                let screen = Present.screen(.timetable, accounts, [:], Display(), WidgetSpec(), now, look: Look())
+                let view = WidgetView(screen: screen, kind: .timetable, width: CGFloat(Config.standardWidth))
+                try png(ScaledWidget(content: view, scale: percent), appearance,
+                        dir.appendingPathComponent("17-groesse-\(percent)-\(look).png"))
+            }
             try settings(dir, look, appearance)
         }
     }
@@ -66,8 +74,14 @@ enum Screenshots {
         }
         let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
         let background = Color(nsColor: .windowBackgroundColor)
-        try png(SettingsView(model: model).frame(width: 540, height: 2600).background(background), appearance,
-                dir.appendingPathComponent("14-einstellungen-\(look).png"))
+        // jeder Reiter, so breit wie das Fenster; die Höhe so, dass der Reiter ganz zu sehen ist (das Fenster rollt)
+        let heights: [(SettingsTab, String, CGFloat)] = [(.accounts, "zugaenge", 400), (.widgets, "widgets", 900),
+                                                         (.arrangement, "anordnung", 320), (.appearance, "darstellung", 620),
+                                                         (.general, "allgemein", 1100)]
+        for (tab, name, height) in heights {
+            try windowPng(SettingsView(model: model, tab: tab).frame(width: 540, height: height).background(background), appearance,
+                          dir.appendingPathComponent("14-einstellungen-\(name)-\(look).png"))
+        }
         var form = AccountForm()
         form.server = Texte.einstServerPlatzhalter
         form.school = "gym-musterstadt"
@@ -79,7 +93,51 @@ enum Screenshots {
                 dir.appendingPathComponent("16-kind-\(look).png"))
     }
 
-    /** NSHostingView → Bitmap, doppelte Auflösung. */
+    /** Ein Fenster ohne Rahmen, das aktiv werden darf (ein rahmenloses NSWindow darf es sonst nicht). */
+    private final class CaptureWindow: NSWindow {
+        override var canBecomeKey: Bool { true }
+        override var canBecomeMain: Bool { true }
+    }
+
+    /**
+     * NSHostingView → PNG aus einem echten Fenster auf dem Bildschirm, aufgenommen mit `screencapture -l` (nur das Fenster, so groß
+     * wie sein Inhalt, auch höher als der Bildschirm), also so, wie die App es zeichnet. `cacheDisplay` kann das nicht: Die Reiterleiste
+     * (NSTabView, am Mac mit Segmenten) setzt sich im dunklen Aussehen aus Schichten mit Mischmodus zusammen, die `cacheDisplay` nicht
+     * mitrechnet; die Leiste kam weiß und ohne Beschriftung heraus (TD-109). Die Auflösung ist die des Bildschirms (auf dem Runner
+     * einfach, auf einem Mac mit Retina-Bildschirm doppelt).
+     */
+    static func windowPng<V: View>(_ view: V, _ appearance: NSAppearance.Name, _ url: URL) throws {
+        let hosting = NSHostingView(rootView: view)
+        let window = CaptureWindow(contentRect: CGRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.borderless],
+                                   backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let target = NSAppearance(named: appearance)!
+        let previous = NSApplication.shared.appearance
+        NSApplication.shared.appearance = target     // Fenster und Anwendung im selben Aussehen, wie es das System setzt
+        defer { NSApplication.shared.appearance = previous }
+        window.appearance = target
+        window.isOpaque = true
+        window.backgroundColor = .windowBackgroundColor
+        window.contentView = hosting
+        window.setContentSize(hosting.fittingSize)
+        window.setFrameOrigin(NSPoint(x: 0, y: 0))
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        hosting.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        defer { window.close() }
+        try? FileManager.default.removeItem(at: url)
+        let capture = Process()
+        capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        capture.arguments = ["-x", "-o", "-l", String(window.windowNumber), url.path]
+        try capture.run()
+        capture.waitUntilExit()
+        guard capture.terminationStatus == 0,
+              let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0
+        else { throw CocoaError(.fileWriteUnknown) }
+    }
+
+    /** NSHostingView → Bitmap, doppelte Auflösung, ohne Fenster auf dem Bildschirm. */
     static func png<V: View>(_ view: V, _ appearance: NSAppearance.Name, _ url: URL) throws {
         let hosting = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.borderless],
@@ -98,7 +156,15 @@ enum Screenshots {
                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
         else { throw CocoaError(.fileWriteUnknown) }
         rep.size = size
-        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        // die Steuerelemente zeichnen sich sonst im Aussehen der App statt im Aussehen des Fensters
+        let target = NSAppearance(named: appearance)!
+        let previous = NSApplication.shared.appearance
+        NSApplication.shared.appearance = target
+        hosting.appearance = target
+        target.performAsCurrentDrawingAppearance {
+            hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        }
+        NSApplication.shared.appearance = previous
         guard let data = rep.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
         try data.write(to: url)
         window.close()

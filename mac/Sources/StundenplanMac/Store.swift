@@ -21,6 +21,7 @@ struct WidgetDef: Codable, Equatable, Identifiable {
     var width: Int = Config.standardWidth
     var height: Int = 0                     // fest in Punkten (kürzt ganze Einträge), 0 = so hoch wie der Inhalt
     var topMost = false
+    var scale = Groesse.standard            // Größe in Prozent, 70 bis 130 in 5er-Schritten: Schrift, Abstände und Breite zusammen
 
     var widgetKind: WidgetKind { WidgetKind.of(kind) ?? .timetable }
 
@@ -49,6 +50,8 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         width = Config.clampWidth((try? c.decodeIfPresent(Int.self, forKey: .width)) ?? Config.standardWidth)
         height = Config.clampHeight((try? c.decodeIfPresent(Int.self, forKey: .height)) ?? 0)
         topMost = (try? c.decodeIfPresent(Bool.self, forKey: .topMost)) ?? false
+        // fehlt der Wert oder ist er keine Zahl: 100; sonst auf den nächsten 5er gerundet und in 70 bis 130 gehalten
+        scale = (try? c.decodeIfPresent(Double.self, forKey: .scale)).map { Groesse.norm($0) } ?? Groesse.standard
     }
 }
 
@@ -66,6 +69,8 @@ struct Config: StoreConfig {
     var layout = LayoutKind.free            // Anordnung aller Widgets; frei = jedes, wo es hingezogen wurde
     var layoutSide = LayoutSide.right
     var layoutColumns = 2                   // Spalten bei „Block“
+    var screen = ""                         // Bildschirm der Anordnung: Schlüssel („2560x1440+1920+0“), leer = Hauptbildschirm
+    var screenNr = 0                        // Nummer, unter der er gewählt wurde – nur für die Anzeige „Bildschirm 2 (nicht angeschlossen)“
 
     static let minWidth = 220, maxWidth = 700, standardWidth = 300
     static func clampWidth(_ w: Int) -> Int { min(maxWidth, max(minWidth, w)) }
@@ -94,6 +99,11 @@ struct Config: StoreConfig {
         if let i = widgets.firstIndex(where: { $0.id == id }) { widgets[i].height = Config.clampHeight(height) }
     }
 
+    /** Größe eines Widgets setzen (auf den nächsten 5er gerundet, 70 bis 130). */
+    mutating func setScale(_ id: String, _ scale: Int) {
+        if let i = widgets.firstIndex(where: { $0.id == id }) { widgets[i].scale = Groesse.norm(Double(scale)) }
+    }
+
     /** Ein Zugang wurde entfernt: Widgets, die sein Kind zeigten, zeigen wieder alle. */
     mutating func accountRemoved(_ id: String) {
         for i in widgets.indices where widgets[i].kid.hasPrefix("\(id):") { widgets[i].kid = WidgetSpec.all }
@@ -102,7 +112,7 @@ struct Config: StoreConfig {
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case widgets, appearance, opacity, defaultWidth, layout, layoutSide, layoutColumns
+        case widgets, appearance, opacity, defaultWidth, layout, layoutSide, layoutColumns, screen, screenNr
     }
 
     init(from decoder: Decoder) throws {
@@ -118,6 +128,8 @@ struct Config: StoreConfig {
         layoutSide = LayoutSide(rawValue: (try? c.decodeIfPresent(String.self, forKey: .layoutSide)) ?? "") ?? .right
         let columns = (try? c.decodeIfPresent(Int.self, forKey: .layoutColumns)) ?? 2
         layoutColumns = min(Arrangement.columnRange.upperBound, max(Arrangement.columnRange.lowerBound, columns))
+        screen = (try? c.decodeIfPresent(String.self, forKey: .screen)) ?? ""
+        screenNr = max(0, (try? c.decodeIfPresent(Int.self, forKey: .screenNr)) ?? 0)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -130,6 +142,8 @@ struct Config: StoreConfig {
         try c.encode(layout, forKey: .layout)
         try c.encode(layoutSide, forKey: .layoutSide)
         try c.encode(layoutColumns, forKey: .layoutColumns)
+        try c.encode(screen, forKey: .screen)
+        try c.encode(screenNr, forKey: .screenNr)
     }
 }
 

@@ -406,11 +406,10 @@ class GeprueftTest(unittest.TestCase):
         for datei, _ in hooks.DOWNLOADS.values():
             self.assertIn(datei.split("{}")[0], workflows)
 
-    def test_wichtigstes_heisst_wie_eine_stabile_version(self):
+    def test_wichtigstes_heisst_wie_eine_version(self):
         for p in (DOCS / "wichtigstes").glob("*.md"):
             if p.name != "README.md":
-                v = hooks.Version.lesen(p.stem)
-                self.assertTrue(v and v.stabil, p.name)
+                self.assertTrue(hooks.Version.lesen(p.stem), p.name)
 
     def test_website_wird_nach_dem_release_gebaut(self):
         pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
@@ -524,6 +523,99 @@ class WorkflowsTest(unittest.TestCase):
         self.assertRegex(ci, r"if: inputs\.android_version != ''\n\s+env:\n\s+KEYSTORE_BASE64")
         self.assertRegex(ci, r"if: always\(\)\n\s+run: rm -f android/release\.keystore")
 
+    def test_store_zugang_nur_im_store_job_mit_schutzregel(self):
+        """GU-5, SI-8: Die vier Secrets des Microsoft Store stehen nur im Job „store“ des Release-Workflows, im Environment mit Schutzregel,
+        in genau einem Schritt, und in keinem anderen Workflow; der Trockenlauf und der Bau des Pakets sehen sie nie."""
+        text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        release = yaml.safe_load(text)
+        job = release["jobs"]["store"]
+        self.assertEqual(job["environment"], "microsoft-store")
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        schritte = [s for s in job["steps"] if "secrets." in yaml.safe_dump(s)]
+        self.assertEqual(len(schritte), 1)
+        for name in ("MSSTORE_TENANT_ID", "MSSTORE_CLIENT_ID", "MSSTORE_CLIENT_SECRET", "MSSTORE_SELLER_ID"):
+            self.assertEqual(len(re.findall(rf"secrets\.{name}\b", text)), 1, name)
+            self.assertIn(f"secrets.{name}", yaml.safe_dump(schritte[0]))
+        self.assertEqual(len(re.findall(r"secrets\.MSSTORE", text)), 4)
+        for datei in self.workflows():
+            if datei.name != "release.yml":
+                self.assertNotIn("MSSTORE", datei.read_text(encoding="utf-8"), datei.name)
+        # der Upload läuft erst nach dem Release, nie im Trockenlauf, und nur mit einem gebauten Paket
+        bedingung = job["if"]
+        self.assertIn("needs.release.result == 'success'", bedingung)
+        self.assertIn("!inputs.trockenlauf", bedingung)
+        self.assertIn("needs.paket.result == 'success'", bedingung)
+
+    def test_store_cli_wird_selbst_geholt_und_geprueft(self):
+        """GU-5, SI-8, SI-10: Statt einer fremden Aktion lädt ein eigener Schritt die msstore-CLI, rechnet die Prüfsumme nach (fester Wert im
+        Workflow) und prüft die Signatur; vorher läuft nichts aus der Datei."""
+        text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        release = yaml.safe_load(text)
+        self.assertNotIn("microsoft-store-apppublisher", text)
+        self.assertRegex(release["env"]["MSSTORE_CLI_SHA256"], r"^[0-9a-f]{64}$")
+        self.assertRegex(release["env"]["MSSTORE_CLI_VERSION"], r"^v\d+\.\d+\.\d+$")
+        for name in ("store", "store-probe"):
+            holen = [s for s in release["jobs"][name]["steps"] if "msstore_holen.ps1" in s.get("run", "")]
+            self.assertEqual(len(holen), 1, name)
+            self.assertIn("$env:MSSTORE_CLI_SHA256", holen[0]["run"])
+            self.assertIn("$env:MSSTORE_CLI_VERSION", holen[0]["run"])
+            schritte = release["jobs"][name]["steps"]
+            self.assertLess(schritte.index(holen[0]), min(i for i, s in enumerate(schritte) if "store_einreichen.py" in s.get("run", "")), name)
+        skript = (ROOT / "tools" / "ci" / "msstore_holen.ps1").read_text(encoding="utf-8")
+        self.assertIn("https://github.com/microsoft/msstore-cli/releases/download/", skript)
+        self.assertNotIn("http://", skript)
+        self.assertIn("Get-AuthenticodeSignature", skript)
+        self.assertIn("O=Microsoft Corporation", skript)
+        self.assertNotIn("--enableTelemetry", skript, "die Telemetrie schaltet store_einreichen.py nach dem Einrichten aus: davor verweigert sich die CLI")
+        for verboten in ("Invoke-Expression", "iex ", "-SkipCertificateCheck", "Set-ExecutionPolicy"):
+            self.assertNotIn(verboten, skript)
+        # nichts aus der Datei läuft vor der Prüfsumme: Entpacken und Starten stehen hinter dem Vergleich
+        vergleich = skript.index("-ne $Sha256")
+        for danach in ("Expand-Archive", "& $exe"):
+            self.assertGreater(skript.index(danach), vergleich, danach)
+        self.assertLess(skript.index("throw", vergleich), skript.index("Expand-Archive"))
+
+    def test_fehler_beim_store_paket_haelt_das_release_nicht_auf(self):
+        """GU-5, Grundsatz 5: Das Release läuft auch, wenn der Bau des Store-Pakets scheitert; der Upload verlangt dagegen ein gebautes Paket."""
+        jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))["jobs"]
+        self.assertIn("needs.paket.result == 'failure'", jobs["release"]["if"])
+        self.assertIn("always()", jobs["release"]["if"])
+        self.assertIn("needs.build.result == 'success'", jobs["release"]["if"])     # die Pakete der Plattformen müssen da sein
+        self.assertNotIn("needs.paket.result == 'cancelled'", jobs["release"]["if"])
+        self.assertIn("needs.paket.result == 'success'", jobs["store"]["if"])
+        self.assertNotIn("failure", jobs["store"]["if"])
+
+    def test_ablageort_der_daten_ist_ein_pflichtschritt(self):
+        """GU-5: Weicht der gemessene Ablageort der Daten von der Dokumentation ab, scheitert der Ablauf Windows-Paket (kein continue-on-error)."""
+        jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "windows-paket.yml").read_text(encoding="utf-8"))["jobs"]
+        job = jobs["ablageort"]
+        self.assertNotIn("continue-on-error", job)
+        self.assertEqual(job["needs"], "aktivierung")
+        self.assertIn("always()", job["if"])
+        self.assertIn("ablageort_pruefen.py", yaml.safe_dump(job["steps"]))
+        self.assertTrue(jobs["aktivierung"].get("continue-on-error"), "die Messung selbst bleibt ein Befund")
+
+    def test_trockenlauf_veroeffentlicht_nichts(self):
+        """GU-5: Release → Run workflow mit Trockenlauf darf auf jedem Branch laufen, weil kein Job mit Tags, Release oder Upload mitläuft."""
+        release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+        self.assertEqual(release[True]["workflow_dispatch"]["inputs"]["trockenlauf"]["type"], "boolean")
+        self.assertEqual(release[True]["workflow_dispatch"]["inputs"]["trockenlauf"]["default"], False)
+        jobs = release["jobs"]
+        self.assertIn("refs/heads/release", jobs["plan"]["if"])
+        for name in ("build", "release", "store"):
+            self.assertIn("!inputs.trockenlauf", jobs[name]["if"], name)
+        self.assertIn("github.ref == 'refs/heads/release'", jobs["release"]["if"])   # Tags setzt nur der Release-Lauf auf release
+        for name, job in jobs.items():   # was im Trockenlauf läuft, schreibt nichts: kein Job außer „release“ hat mehr als Lesen
+            if name != "release":
+                self.assertLessEqual(set(job.get("permissions", {})), {"contents", "actions"}, name)
+                self.assertNotIn(job.get("permissions", {}).get("contents"), ("write",), name)
+        # die Probe im Trockenlauf hat kein Environment und keine Secrets
+        probe = yaml.safe_dump(jobs["store-probe"])
+        self.assertNotIn("secrets.", probe)
+        self.assertNotIn("environment", jobs["store-probe"])
+        # Das Store-Paket kommt in die Release-Dateien (Prüfsumme und Herkunftsnachweis gelten für alles in dist/)
+        self.assertIn("windows-store", yaml.safe_dump(jobs["release"]["steps"]))
+
     def emulator_jobs(self):
         return yaml.safe_load((ROOT / ".github/workflows/android-emulator.yml").read_text(encoding="utf-8"))["jobs"]
 
@@ -544,7 +636,8 @@ class WorkflowsTest(unittest.TestCase):
         # Der letzte Job läuft hier wirklich: übersprungene Emulator-Jobs zählen nur ohne Android-Änderung
         ergebnis = self.emulator_jobs()["ergebnis"]
         self.assertEqual(ergebnis["if"], "always()")
-        self.assertEqual(sorted(ergebnis["needs"]), sorted(set(self.emulator_jobs()) - {"ergebnis"}))
+        # „sperrbildschirm“ (GU-10) ist kein Pflichtjob: „ergebnis“ wartet nicht darauf
+        self.assertEqual(sorted(ergebnis["needs"]), sorted(set(self.emulator_jobs()) - {"ergebnis", "sperrbildschirm"}))
         (schritt,) = ergebnis["steps"]
 
         def gruen(pfade, android, bau, emulator):
